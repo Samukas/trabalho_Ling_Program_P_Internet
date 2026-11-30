@@ -1,11 +1,35 @@
 <?php
 
 
+function garantirCaminhoSessao(): void {
+    // O save_path pode vir como "profundidade;caminho" (N;DIR); extrai o caminho.
+    $caminho = (string) ini_get('session.save_path');
+    if (strpos($caminho, ';') !== false) {
+        $partes = explode(';', $caminho);
+        $caminho = (string) end($partes);
+    }
+    if ($caminho !== '' && is_dir($caminho) && is_writable($caminho)) {
+        return;
+    }
+    // 1) Pasta de sessoes do proprio projeto (data/sessoes, fora do DocumentRoot).
+    $propria = dirname(__DIR__, 2) . '/data/sessoes';
+    if (!is_dir($propria)) {
+        @mkdir($propria, 0770, true);
+    }
+    if (is_dir($propria) && is_writable($propria)) {
+        ini_set('session.save_path', $propria);
+        return;
+    }
+    // 2) Ultimo recurso: pasta de temporarios do sistema (qualquer usuario grava).
+    ini_set('session.save_path', sys_get_temp_dir());
+}
+
 function iniciarSessaoSegura(): void {
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
     ini_set('session.use_strict_mode', '1');
+    garantirCaminhoSessao();
     session_name('BIBSESS');
     session_set_cookie_params([
         'httponly' => true,
@@ -18,7 +42,9 @@ function iniciarSessaoSegura(): void {
         // usuario do PHP (www-data no Apache), a sessao nao persiste entre
         // requisicoes: o login responde 200 mas a proxima chamada nao acha a
         // sessao. Logamos para aparecer no error_log do Apache.
-        error_log('BIBSESS: session_start falhou. save_path=' . ini_get('session.save_path')
+        $caminho = (string) ini_get('session.save_path');
+        error_log('BIBSESS: session_start falhou. save_path=' . $caminho
+            . ' gravavel=' . (is_dir($caminho) && is_writable($caminho) ? 'sim' : 'nao')
             . ' user=' . (get_current_user() ?: '?'));
     }
 }
