@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; form-action 'self'; base-uri 'self'">
-    <meta name="description" content="Login de usuário da Biblioteca Virtual">
+    <meta name="description" content="Login unificado da Biblioteca Virtual (usuário comum e administrador)">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="css/estilo.css" data-tpi2="estilo">
     <title>Entrar | Biblioteca Virtual</title>
@@ -13,26 +13,31 @@
 
     <nav class="menu-principal" aria-label="Menu principal">
         <a href="index.html">Início</a>
-        <a href="admin.html">Painel Administrativo</a>
-        <a href="login.html">Entrar</a>
-        <a href="www/usuario.html">Usuários</a>
-        <a href="www/livro.html">Livros</a>
-        <a href="www/autor.html">Autores</a>
-        <a href="www/emprestimo.html">Empréstimos</a>
-        <a href="www/categoria.html">Categorias</a>
+        <a href="biblioteca.html">Biblioteca</a>
+        <a href="emprestimos.html" class="link-emprestimos">Empréstimos</a>
+        <a href="conta.html" class="link-usuario">Minha Conta</a>
+        <a href="admin.html" class="link-admin">Painel Admin</a>
+        <a href="login.html" class="link-visitante">Entrar</a>
+        <a href="www/usuario.html" class="link-visitante">Cadastrar-se</a>
     </nav>
 
     <h1>Entrar</h1>
 
     <main class="card">
 
-        <h2>Acesso do usuário</h2>
+        <h2>Acesso unificado</h2>
+
+        <p>
+            Use seu e-mail cadastrado para entrar como usuário comum, ou o
+            usuário do administrador (definido no <code>.env</code>) para abrir
+            o painel administrativo.
+        </p>
 
         <form id="formLoginUsuario">
 
             <p>
-                <label for="emailLogin">E-mail:</label>
-                <input type="email" id="emailLogin" name="email" autocomplete="username" placeholder="Seu e-mail cadastrado" required>
+                <label for="identificadorLogin">E-mail ou usuário:</label>
+                <input type="text" id="identificadorLogin" name="identificador" autocomplete="username" placeholder="seu e-mail ou usuário admin" required>
             </p>
 
             <p>

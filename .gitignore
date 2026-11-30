@@ -1,16 +1,17 @@
 .env
+data/*.db*
+data/sessoes/
+data/capas/
 desktop.ini
 *.docx
 *.json
+!docs/**/*.docx
 
 *.md
 !README.md
 !docs/**/*.md
 RELATORIO*.md
 GUIA_APRESENTACAO.md
-
-*.docx
-!docs/**/*.docx
 
 *.png
 !docs/**/*.png

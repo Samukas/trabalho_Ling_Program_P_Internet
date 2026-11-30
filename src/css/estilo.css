@@ -46,6 +46,9 @@ a:hover {
     padding: 0.9rem 1.5rem;
     box-shadow: var(--sombra);
     animation: descer 0.6s ease both;
+    position: sticky;
+    top: 0;
+    z-index: 60;
 }
 
 .menu-principal {
@@ -373,6 +376,23 @@ input[type="checkbox"] {
     h1 {
         font-size: 1.5rem;
     }
+
+    .hero h1 {
+        font-size: 2rem;
+    }
+
+    .hero-acoes {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tpi2-busca input {
+        max-width: 100%;
+    }
+
+    .tpi2-detalhe-capa {
+        flex-basis: 100%;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -499,4 +519,580 @@ main.card h2 {
 .tpi2-resumo-item span {
     font-size: 0.85rem;
     color: var(--chumbo-claro);
+}
+
+/* --- Visibilidade condicional do menu (fail-closed: so mostra se o servidor
+   confirmar a sessao via php/sessao.php; o JS coloca a classe no <body>) --- */
+.link-admin,
+.link-usuario {
+    display: none;
+}
+
+.link-emprestimos {
+    display: inline;
+}
+
+body.sessao-admin .link-admin {
+    display: inline;
+}
+
+body.sessao-usuario .link-usuario {
+    display: inline;
+}
+
+body.sessao-admin .link-visitante,
+body.sessao-usuario .link-visitante {
+    display: none;
+}
+
+/* --- Tabelas (biblioteca, emprestimos, CRUD do admin) --- */
+.tpi2-tabela-wrap {
+    overflow-x: auto;
+    margin: 0.8rem 0 1.2rem;
+}
+
+table.tpi2-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    background-color: #FFFFFF;
+}
+
+table.tpi2-tabela th,
+table.tpi2-tabela td {
+    border: 1px solid rgba(44, 53, 57, 0.25);
+    padding: 0.45rem 0.6rem;
+    text-align: left;
+    vertical-align: middle;
+}
+
+table.tpi2-tabela th {
+    background-color: var(--vinho);
+    color: var(--areia);
+    font-size: 0.85rem;
+    letter-spacing: 0.03em;
+}
+
+table.tpi2-tabela tr:nth-child(even) td {
+    background-color: var(--areia);
+}
+
+table.tpi2-tabela td button {
+    padding: 0.3rem 0.8rem;
+    margin-top: 0;
+    font-size: 0.85rem;
+}
+
+/* --- Badges de status do emprestimo --- */
+.tpi2-badge {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.tpi2-badge-pendente {
+    background-color: #FFF3CD;
+    color: #7A5C00;
+    border: 1px solid var(--dourado);
+}
+
+.tpi2-badge-aprovado {
+    background-color: #D9EAD3;
+    color: #2E5B25;
+    border: 1px solid #2E5B25;
+}
+
+.tpi2-badge-recusado {
+    background-color: #F5D5DB;
+    color: var(--vinho);
+    border: 1px solid var(--vinho);
+}
+
+.tpi2-badge-devolvido {
+    background-color: #DDE3E8;
+    color: var(--chumbo-claro);
+    border: 1px solid var(--chumbo-claro);
+}
+
+/* --- Abas do painel admin --- */
+.tpi2-abas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.6rem 0 1rem;
+}
+
+.tpi2-abas button {
+    margin-top: 0;
+    padding: 0.45rem 1rem;
+    background-color: transparent;
+    color: var(--vinho);
+    border: 1.5px solid var(--vinho);
+}
+
+.tpi2-abas button.ativa {
+    background-color: var(--vinho);
+    color: var(--areia);
+}
+
+.tpi2-aba-conteudo[hidden] {
+    display: none;
+}
+
+/* --- Busca da biblioteca --- */
+.tpi2-busca {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.8rem;
+}
+
+.tpi2-busca input {
+    flex: 1 1 260px;
+}
+
+.tpi2-busca button {
+    margin-top: 0;
+}
+
+.tpi2-dica {
+    font-size: 0.85rem;
+    color: var(--chumbo-claro);
+    margin-bottom: 0.8rem;
+}
+
+/* --- Carrinho de emprestimo --- */
+.tpi2-carrinho-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    border: 1px solid rgba(90, 24, 39, 0.2);
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.6rem;
+}
+
+.tpi2-carrinho-item .titulo {
+    flex: 1 1 220px;
+    font-weight: bold;
+    color: var(--vinho);
+}
+
+.tpi2-carrinho-item input[type="date"] {
+    width: auto;
+    flex: 0 1 170px;
+}
+
+.tpi2-carrinho-item button {
+    margin-top: 0;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.85rem;
+    background-color: transparent;
+    color: var(--vinho);
+    border: 1.5px solid var(--vinho);
+}
+
+.tpi2-carrinho-vazio {
+    color: var(--chumbo-claro);
+    font-style: italic;
+    margin: 0.6rem 0;
+}
+
+/* --- Secoes do painel --- */
+.tpi2-secao {
+    margin-bottom: 1.6rem;
+}
+
+.tpi2-secao h3 {
+    color: var(--vinho);
+    font-size: 1.1rem;
+    border-bottom: 2px solid var(--dourado);
+    padding-bottom: 0.3rem;
+    margin-bottom: 0.7rem;
+}
+
+.tpi2-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.6rem 1rem;
+}
+
+.tpi2-form-grid p {
+    margin-bottom: 0.3rem;
+}
+
+button.tpi2-btn-secundario {
+    background-color: transparent;
+    color: var(--vinho);
+    border: 1.5px solid var(--vinho);
+}
+
+button.tpi2-btn-perigo {
+    background-color: transparent;
+    color: var(--vinho);
+    border: 1.5px solid var(--vinho);
+}
+
+button.tpi2-btn-perigo:hover {
+    background-color: var(--vinho);
+    color: var(--areia);
+}
+
+button.tpi2-btn-aprovar {
+    background-color: #2E5B25;
+}
+
+button.tpi2-btn-aprovar:hover {
+    background-color: #1F3D18;
+}
+
+.tpi2-resultado-vazio {
+    text-align: center;
+    color: var(--chumbo-claro);
+    font-style: italic;
+    padding: 1rem 0;
+}
+
+/* --- Botões em forma de link (tela inicial, paginacao, pop-ups) --- */
+.botao {
+    display: inline-block;
+    padding: 0.7rem 1.6rem;
+    border-radius: 8px;
+    font-weight: bold;
+    letter-spacing: 0.02em;
+    transition: background-color var(--transicao), color var(--transicao),
+                transform 0.15s ease, box-shadow var(--transicao);
+}
+
+.botao-primario {
+    background-color: var(--dourado);
+    color: var(--vinho-escuro);
+    box-shadow: var(--sombra);
+}
+
+.botao-primario:hover {
+    background-color: var(--dourado-escuro);
+    color: var(--areia-claro);
+    transform: translateY(-2px);
+}
+
+.botao-secundario {
+    background-color: transparent;
+    color: var(--vinho);
+    border: 2px solid var(--vinho);
+}
+
+.botao-secundario:hover {
+    background-color: var(--vinho);
+    color: var(--areia);
+    transform: translateY(-2px);
+}
+
+/* --- Tela inicial --- */
+.hero {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.2rem 2rem;
+    text-align: center;
+    animation: surgir 0.7s ease both;
+}
+
+.hero-selo {
+    display: inline-block;
+    font-size: 0.85rem;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dourado-escuro);
+    border: 1.5px solid var(--dourado);
+    border-radius: 999px;
+    padding: 0.25rem 1rem;
+    margin-bottom: 1.2rem;
+}
+
+.hero h1 {
+    font-size: 2.6rem;
+    margin: 0.4rem 1rem 0.8rem;
+}
+
+.hero-sub {
+    max-width: 560px;
+    margin: 0 auto 1.6rem;
+    color: var(--chumbo-claro);
+    font-size: 1.05rem;
+}
+
+.hero-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    justify-content: center;
+    margin-bottom: 1.4rem;
+}
+
+.hero-dica {
+    color: var(--chumbo-claro);
+    font-size: 0.95rem;
+}
+
+/* --- Busca 1/4 menor, botao ao lado --- */
+.tpi2-busca input {
+    flex: 1 1 220px;
+    max-width: 72%;
+}
+
+.tpi2-busca button {
+    margin-top: 0;
+}
+
+/* --- Grade de livros com capa --- */
+.tpi2-grade-livros {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0 1.2rem;
+}
+
+.tpi2-card-livro {
+    background-color: #FFFFFF;
+    border: 1px solid rgba(90, 24, 39, 0.15);
+    border-top: 3px solid var(--dourado);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+    padding: 0.9rem 0.8rem 1rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    transition: transform var(--transicao), box-shadow var(--transicao);
+}
+
+.tpi2-card-livro:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(63, 16, 25, 0.25);
+}
+
+.tpi2-card-livro h3 {
+    color: var(--vinho);
+    font-size: 1rem;
+    line-height: 1.35;
+    min-height: 2.6em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tpi2-card-categoria {
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: var(--dourado-escuro);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.tpi2-card-livro button {
+    margin-top: auto;
+    padding: 0.4rem 1.1rem;
+    font-size: 0.9rem;
+}
+
+.tpi2-capa {
+    width: 120px;
+    height: 170px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: linear-gradient(160deg, var(--vinho), var(--vinho-escuro));
+    border: 1px solid rgba(90, 24, 39, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--sombra);
+}
+
+.tpi2-capa img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.tpi2-capa span {
+    color: var(--dourado);
+    font-size: 2.6rem;
+    font-weight: bold;
+    font-family: Georgia, serif;
+}
+
+.tpi2-capa-mini {
+    width: 100%;
+    height: 170px;
+}
+
+/* --- Pop-up (modal) --- */
+.tpi2-modal-fundo {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(44, 53, 57, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    z-index: 200;
+    animation: surgir 0.25s ease both;
+}
+
+.tpi2-modal {
+    background-color: var(--areia-claro);
+    border-top: 4px solid var(--dourado);
+    border-radius: var(--raio);
+    box-shadow: 0 18px 40px rgba(44, 53, 57, 0.4);
+    max-width: 640px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 1.4rem 1.5rem;
+}
+
+.tpi2-modal h3 {
+    color: var(--vinho);
+    font-size: 1.25rem;
+    margin-bottom: 0.7rem;
+}
+
+.tpi2-modal p {
+    margin-bottom: 0.8rem;
+}
+
+.tpi2-modal-perigo {
+    border-top-color: var(--vinho);
+}
+
+.tpi2-modal-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+.tpi2-modal-acoes button {
+    margin-top: 0;
+}
+
+button.tpi2-btn-neutro {
+    background-color: transparent;
+    color: var(--chumbo-claro);
+    border: 1.5px solid var(--chumbo-claro);
+}
+
+button.tpi2-btn-neutro:hover {
+    background-color: var(--chumbo-claro);
+    color: var(--areia);
+}
+
+/* --- Detalhe do livro dentro do pop-up --- */
+.tpi2-detalhe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    align-items: flex-start;
+}
+
+.tpi2-detalhe-info {
+    flex: 1 1 240px;
+}
+
+.tpi2-detalhe-info dt {
+    font-weight: bold;
+    color: var(--dourado-escuro);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 0.7rem;
+}
+
+.tpi2-detalhe-info dd {
+    margin: 0.1rem 0 0;
+    color: var(--chumbo);
+    font-size: 1rem;
+}
+
+.tpi2-detalhe-capa {
+    flex: 0 1 220px;
+    text-align: center;
+}
+
+.tpi2-detalhe-nome {
+    font-weight: bold;
+    color: var(--vinho);
+    margin-bottom: 0.5rem;
+}
+
+.tpi2-detalhe-capa .tpi2-capa {
+    width: 190px;
+    height: 270px;
+    margin: 0 auto;
+}
+
+/* --- Paginacao do acervo --- */
+.tpi2-paginacao {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+    margin: 1rem 0 0.6rem;
+}
+
+.tpi2-paginacao button {
+    margin-top: 0;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.88rem;
+}
+
+.tpi2-paginacao-rotulo {
+    font-weight: bold;
+    color: var(--dourado-escuro);
+    font-size: 0.9rem;
+    margin-right: 0.4rem;
+}
+
+.tpi2-paginacao-numero {
+    background-color: transparent;
+    color: var(--vinho);
+    border: 1.5px solid var(--vinho);
+    min-width: 2.2rem;
+    padding: 0.35rem 0.5rem;
+}
+
+.tpi2-paginacao-numero.ativo {
+    background-color: var(--vinho);
+    color: var(--areia);
+}
+
+/* --- Capa no formulario do admin --- */
+.tpi2-preview-capa {
+    display: block;
+    width: 110px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid rgba(90, 24, 39, 0.3);
+    box-shadow: var(--sombra);
+    margin-bottom: 0.4rem;
+}
+
+.tpi2-linha-check {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: normal;
+    font-size: 0.9rem;
 }

@@ -42,6 +42,105 @@
         }, 3200);
     }
 
+    // Pop-up reutilizavel do projeto: fundo escuro, caixa central, botoes de
+    // acao. Usado por confirmacoes de exclusao, avisos de sucesso e pelo
+    // pedido de login (ver popupLogin). Fecha com Esc ou clique fora.
+    function modal(opcoes) {
+        var conf = opcoes || {};
+        var fundo = document.createElement('div');
+        fundo.className = 'tpi2-modal-fundo';
+
+        var caixa = document.createElement('div');
+        caixa.className = 'tpi2-modal' + (conf.perigo ? ' tpi2-modal-perigo' : '');
+        caixa.setAttribute('role', 'dialog');
+        caixa.setAttribute('aria-modal', 'true');
+
+        var titulo = document.createElement('h3');
+        titulo.textContent = conf.titulo || 'Aviso';
+        caixa.appendChild(titulo);
+
+        if (conf.texto) {
+            var texto = document.createElement('p');
+            texto.textContent = conf.texto;
+            caixa.appendChild(texto);
+        }
+        if (conf.corpo) {
+            caixa.appendChild(conf.corpo);
+        }
+
+        var rodape = document.createElement('div');
+        rodape.className = 'tpi2-modal-acoes';
+        (conf.acoes || [{ texto: 'OK' }]).forEach(function (acao) {
+            var botao = document.createElement('button');
+            botao.type = 'button';
+            botao.textContent = acao.texto || 'OK';
+            if (acao.classe) {
+                botao.className = acao.classe;
+            }
+            botao.addEventListener('click', function () {
+                fechar();
+                if (typeof acao.aoClicar === 'function') {
+                    acao.aoClicar();
+                }
+            });
+            rodape.appendChild(botao);
+        });
+        caixa.appendChild(rodape);
+        fundo.appendChild(caixa);
+        document.body.appendChild(fundo);
+
+        function aoTeclar(evento) {
+            if (evento.key === 'Escape') {
+                fechar();
+            }
+        }
+
+        fundo.addEventListener('click', function (evento) {
+            if (evento.target === fundo) {
+                fechar();
+            }
+        });
+        document.addEventListener('keydown', aoTeclar);
+
+        function fechar() {
+            document.removeEventListener('keydown', aoTeclar);
+            if (fundo.parentNode) {
+                fundo.parentNode.removeChild(fundo);
+            }
+        }
+
+        var foco = caixa.querySelector('button');
+        if (foco) {
+            foco.focus();
+        }
+        return { fechar: fechar };
+    }
+
+    // Visitante tentou interagir com um livro ou com o carrinho: explica que
+    // precisa de conta e oferece entrar ou se cadastrar.
+    function popupLogin() {
+        modal({
+            titulo: 'Faça login para continuar',
+            texto: 'Para pedir empréstimos você precisa entrar com sua conta ou se cadastrar. Consultar o acervo é livre.',
+            acoes: [
+                {
+                    texto: 'Fazer login',
+                    aoClicar: function () {
+                        location.href = (base ? base + '/' : '') + 'login.html';
+                    }
+                },
+                {
+                    texto: 'Criar conta',
+                    classe: 'tpi2-btn-secundario',
+                    aoClicar: function () {
+                        location.href = (base ? base + '/' : '') + 'www/usuario.html';
+                    }
+                },
+                { texto: 'Depois', classe: 'tpi2-btn-neutro' }
+            ]
+        });
+    }
+
     function limparErros(form) {
         var comErro = form.querySelectorAll('.tpi2-erro');
         for (var i = 0; i < comErro.length; i++) {
@@ -81,6 +180,39 @@
 
     function sessaoAtual() {
         return lerJson(sessionStorage, CHAVE_SESSAO, null);
+    }
+
+    // Aplica a sessao vinda do servidor (php/sessao.php): a fonte da verdade e
+    // o servidor, o sessionStorage e so cache visual. Sem sessao no servidor,
+    // o botao do admin e os links de usuario ficam escondidos (fail-closed).
+    function aplicarSessao(sessao) {
+        document.body.classList.remove('sessao-admin', 'sessao-usuario');
+        if (sessao && sessao.logado && sessao.tipo === 'admin') {
+            document.body.classList.add('sessao-admin');
+            salvarJson(sessionStorage, CHAVE_SESSAO, { tipo: 'admin', nome: sessao.nome });
+        } else if (sessao && sessao.logado && sessao.tipo === 'usuario') {
+            document.body.classList.add('sessao-usuario');
+            salvarJson(sessionStorage, CHAVE_SESSAO, { tipo: 'usuario', nome: sessao.nome });
+        } else {
+            sessionStorage.removeItem(CHAVE_SESSAO);
+        }
+        injetarSessao();
+    }
+
+    function sessaoServidor() {
+        var url = (base ? base + '/' : '') + 'php/sessao.php';
+        return fetch(url, { method: 'GET', credentials: 'same-origin' })
+            .then(function (resposta) {
+                return resposta.json();
+            })
+            .then(function (dados) {
+                aplicarSessao(dados);
+                return dados;
+            })
+            .catch(function () {
+                aplicarSessao(null);
+                return null;
+            });
     }
 
     function temSessao() {
@@ -191,7 +323,19 @@
         corpo.appendChild(linha);
     }
 
+    // O link de empréstimos aparece no menu para todo mundo; muda de nome
+    // conforme a sessão: "Empréstimos" para visitante, "Meus Empréstimos"
+    // para quem está logado (item do menu pedido pela aba de empréstimos).
+    function renomearEmprestimos(logado) {
+        var links = document.querySelectorAll('.menu-principal a[href$="emprestimos.html"]');
+        for (var i = 0; i < links.length; i++) {
+            links[i].textContent = logado ? 'Meus Empréstimos' : 'Empréstimos';
+        }
+    }
+
     function injetarSessao() {
+        var sessao = sessaoAtual();
+        renomearEmprestimos(!!sessao);
         var menu = document.querySelector('.menu-principal') || document.querySelector('header');
         if (!menu) {
             return;
@@ -315,12 +459,80 @@
         }
     }
 
+    // ---------- mascaras de CPF e telefone ----------
+
+    function digitosDe(valor) {
+        return String(valor == null ? '' : valor).replace(/\D/g, '');
+    }
+
+    function formatarCPF(valor) {
+        var d = digitosDe(valor).slice(0, 11);
+        if (d.length <= 3) {
+            return d;
+        }
+        if (d.length <= 6) {
+            return d.slice(0, 3) + '.' + d.slice(3);
+        }
+        if (d.length <= 9) {
+            return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6);
+        }
+        return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+    }
+
+    function formatarTelefone(valor) {
+        var d = digitosDe(valor).slice(0, 11);
+        if (d.length === 0) {
+            return '';
+        }
+        if (d.length <= 2) {
+            return '(' + d;
+        }
+        if (d.length <= 6) {
+            return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+        }
+        if (d.length <= 10) {
+            return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+        }
+        return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    }
+
+    function mascararCPF(campo) {
+        if (campo) {
+            campo.addEventListener('input', function () {
+                campo.value = formatarCPF(campo.value);
+            });
+        }
+    }
+
+    function mascararTelefone(campo) {
+        if (campo) {
+            campo.addEventListener('input', function () {
+                campo.value = formatarTelefone(campo.value);
+            });
+        }
+    }
+
+    // Antes de enviar ao servidor, deixa em cpf/telefone/cep so os digitos:
+    // o banco guarda 11, 10/11 e 8 digitos, e a validacao no PHP confere isso.
+    function limparMascaras(form) {
+        if (!form) {
+            return;
+        }
+        ['cpf', 'telefone', 'cep'].forEach(function (nome) {
+            var campo = form.elements[nome];
+            if (campo) {
+                campo.value = digitosDe(campo.value);
+            }
+        });
+    }
+
     function iniciar() {
         injetarCss();
         registrarNavegacao();
         injetarVoltar();
         injetarSessao();
         injetarAvisoEmprestimo();
+        sessaoServidor();
 
         var form = config.formId ? document.getElementById(config.formId) : null;
         if (!form) {
@@ -355,8 +567,12 @@
 
     window.TPI2 = {
         toast: toast,
+        modal: modal,
+        popupLogin: popupLogin,
         marcarErro: marcarErro,
         sessaoAtual: sessaoAtual,
+        sessaoServidor: sessaoServidor,
+        aplicarSessao: aplicarSessao,
         ehAdmin: ehAdmin,
         entrarAdmin: entrarAdmin,
         entrarUsuario: entrarUsuario,
@@ -364,6 +580,12 @@
         encerrarSessaoServidor: encerrarSessaoServidor,
         atualizarSessao: injetarSessao,
         voltar: voltar,
+        mascararCPF: mascararCPF,
+        mascararTelefone: mascararTelefone,
+        limparMascaras: limparMascaras,
+        digitosDe: digitosDe,
+        formatarCPF: formatarCPF,
+        formatarTelefone: formatarTelefone,
         base: base
     };
 }());

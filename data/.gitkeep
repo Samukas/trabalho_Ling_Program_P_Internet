@@ -1,0 +1,3 @@
+A pasta data/ guarda o banco SQLite (biblioteca.db), criado sozinho na
+primeira conexao. O arquivo .db fica fora do git (ver .gitignore) e fora do
+DocumentRoot (src/), entao nao pode ser baixado por URL.

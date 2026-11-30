@@ -24,9 +24,12 @@
         }
     }
 
-    function entrar(email, senha) {
+    // Login unificado: envia para php/login_usuario.php, que aceita o admin
+    // (credenciais do .env) e o usuario comum (tabela usuario). O tipo volta
+    // na resposta e decide para onde o navegador vai.
+    function entrar(identificador, senha) {
         var url = (nucleo.base ? nucleo.base + '/' : '') + 'php/login_usuario.php';
-        var corpo = 'email=' + encodeURIComponent(email) +
+        var corpo = 'identificador=' + encodeURIComponent(identificador) +
                     '&senha=' + encodeURIComponent(senha);
 
         fetch(url, {
@@ -42,14 +45,23 @@
             })
             .then(function (resultado) {
                 if (resultado.status === 200 && resultado.dados.ok === true) {
-                    nucleo.entrarUsuario(resultado.dados.nome, resultado.dados.email);
-                    nucleo.atualizarSessao();
-                    nucleo.toast('Login realizado com sucesso!');
-                    setTimeout(function () {
-                        location.href = (nucleo.base ? nucleo.base + '/' : '') + 'index.html';
-                    }, 900);
+                    // Confirma a sessao no servidor e aplica no menu (botao Admin
+                    // aparece somente se o servidor devolver tipo=admin).
+                    nucleo.sessaoServidor().then(function (sessao) {
+                        if (!sessao || !sessao.logado) {
+                            // O login respondeu 200 mas a sessao nao persistiu no
+                            // servidor (em geral permissao do session.save_path).
+                            falharLogin('Login aceito, mas a sessão não persistiu no servidor. Veja o error_log do Apache (session.save_path).', 'senhaLogin');
+                            return;
+                        }
+                        nucleo.toast('Login realizado com sucesso!');
+                        var destino = sessao.tipo === 'admin' ? 'admin.html' : 'index.html';
+                        setTimeout(function () {
+                            location.href = (nucleo.base ? nucleo.base + '/' : '') + destino;
+                        }, 900);
+                    });
                 } else {
-                    falharLogin(resultado.dados.mensagem || 'E-mail ou senha incorretos.', 'senhaLogin');
+                    falharLogin(resultado.dados.mensagem || 'E-mail/usuário ou senha incorretos.', 'senhaLogin');
                 }
             })
             .catch(function () {
@@ -63,11 +75,11 @@
             form.addEventListener('submit', function (evento) {
                 evento.preventDefault();
 
-                var email = elemento('emailLogin').value.trim();
+                var identificador = elemento('identificadorLogin').value.trim();
                 var senha = elemento('senhaLogin').value;
 
-                if (!email) {
-                    falharLogin('Informe o e-mail do cadastro.', 'emailLogin');
+                if (!identificador) {
+                    falharLogin('Informe o e-mail ou usuário.', 'identificadorLogin');
                     return;
                 }
                 if (!senha) {
@@ -80,7 +92,7 @@
                     botao.disabled = true;
                 }
                 nucleo.toast('Verificando credenciais...');
-                entrar(email, senha);
+                entrar(identificador, senha);
             });
         }
 

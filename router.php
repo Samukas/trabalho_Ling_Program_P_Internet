@@ -2,15 +2,16 @@
 
 // Router pro servidor embutido do PHP (ele nao le .htaccess):
 //
-//     php -S 127.0.0.1:8000 -t src router.php
+//     php -S 0.0.0.0:8000 -t src router.php
 //
-// Bloqueia arquivos sensiveis e devolve o resto pro servidor. Rode o comando
-// acima na raiz do projeto (ProvaN1/).
+// (0.0.0.0 = aceita conexoes de outras maquinas da rede local; use 127.0.0.1
+// para Aceitar so nesta maquina). Rode o comando acima na raiz do projeto
+// (ProvaN1/). Bloqueia arquivos sensiveis e devolve o resto pro servidor.
 
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $caminho = rawurldecode($uri ?: '/');
 
-$padraoBloqueio = '/(^|\/)(\.env|config\.php|conexao\.php|auth\.php|seguranca\.php|teste_conexao\.php|router\.php)$|\.(sql|log|ini|bak|md)$/i';
+$padraoBloqueio = '/(^|\/)(\.env|config\.php|conexao\.php|auth\.php|seguranca\.php|teste_conexao\.php|router\.php)$|\.(sql|log|ini|bak|md|db)$|(^|\/)data\//i';
 
 if (preg_match($padraoBloqueio, $caminho)) {
     http_response_code(403);

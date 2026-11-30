@@ -1,68 +1,87 @@
+-- Schema SQLite da Biblioteca Virtual (ProvaN1).
+-- O banco vive em data/biblioteca.db (raiz do projeto, FORA do DocumentRoot
+-- src/) e este script roda sozinho na primeira conexao (ver src/php/conexao.php).
+-- SQLite nao precisa de servidor instalado: funciona em qualquer PHP/XAMPP,
+-- em Windows, Linux e macOS, sem configuracao de rede.
+
 CREATE TABLE IF NOT EXISTS autor (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR(150) NOT NULL,
-    nacionalidade VARCHAR(100) NOT NULL,
-    data_nascimento DATE NOT NULL,
-    email VARCHAR(120) NOT NULL UNIQUE,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    nacionalidade TEXT NOT NULL,
+    data_nascimento TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
     biografia TEXT NOT NULL,
-    criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS categoria (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
     descricao TEXT NOT NULL,
-    codigo VARCHAR(50) NOT NULL UNIQUE,
-    status VARCHAR(10) NOT NULL CHECK (status IN ('ativa', 'inativa')),
-    localizacao VARCHAR(150) NOT NULL,
-    criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    codigo TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL CHECK (status IN ('ativa', 'inativa')),
+    localizacao TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS usuario (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    email VARCHAR(120) NOT NULL UNIQUE,
-    cpf CHAR(11) NOT NULL UNIQUE,
-    data_nascimento DATE NOT NULL,
-    telefone VARCHAR(11),
-    tipo_usuario VARCHAR(20) NOT NULL CHECK (tipo_usuario IN ('aluno', 'professor', 'funcionario', 'visitante')),
-    cep CHAR(8) NOT NULL,
-    endereco VARCHAR(150) NOT NULL,
-    complemento VARCHAR(60),
-    cidade VARCHAR(80) NOT NULL,
-    estado CHAR(2) NOT NULL,
-    senha_hash VARCHAR(255) NOT NULL,
-    observacoes VARCHAR(500),
-    aceite_termos BOOLEAN NOT NULL DEFAULT FALSE,
-    criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    cpf TEXT NOT NULL UNIQUE,
+    data_nascimento TEXT NOT NULL,
+    telefone TEXT,
+    tipo_usuario TEXT NOT NULL CHECK (tipo_usuario IN ('aluno', 'professor', 'funcionario')),
+    cep TEXT NOT NULL,
+    endereco TEXT NOT NULL,
+    complemento TEXT,
+    cidade TEXT NOT NULL,
+    estado TEXT NOT NULL,
+    senha_hash TEXT NOT NULL,
+    observacoes TEXT,
+    aceite_termos INTEGER NOT NULL DEFAULT 0 CHECK (aceite_termos IN (0, 1)),
+    criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS livro (
-    id SERIAL PRIMARY KEY,
-    titulo VARCHAR(200) NOT NULL,
-    autor VARCHAR(150) NOT NULL,
-    isbn VARCHAR(13) NOT NULL UNIQUE,
-    editora VARCHAR(100),
-    edicao SMALLINT NOT NULL DEFAULT 1 CHECK (edicao >= 1),
-    ano_publicacao SMALLINT NOT NULL CHECK (ano_publicacao >= 1000),
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    titulo TEXT NOT NULL,
+    autor TEXT NOT NULL,
+    isbn TEXT NOT NULL UNIQUE,
+    editora TEXT,
+    edicao INTEGER NOT NULL DEFAULT 1 CHECK (edicao >= 1),
+    ano_publicacao INTEGER NOT NULL CHECK (ano_publicacao >= 1000),
     numero_paginas INTEGER NOT NULL CHECK (numero_paginas >= 1),
-    categoria VARCHAR(50) NOT NULL,
-    idioma VARCHAR(10) NOT NULL DEFAULT 'pt-BR',
+    categoria TEXT NOT NULL,
+    idioma TEXT NOT NULL DEFAULT 'pt-BR',
     sinopse TEXT,
     estoque INTEGER NOT NULL DEFAULT 1 CHECK (estoque >= 0),
-    disponivel_emprestimo BOOLEAN NOT NULL DEFAULT TRUE,
-    capa VARCHAR(255),
-    criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    disponivel_emprestimo INTEGER NOT NULL DEFAULT 1 CHECK (disponivel_emprestimo IN (0, 1)),
+    capa TEXT,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Cada linha e UM item de uma solicitacao de emprestimo (um livro com sua
+-- data de devolucao individual). Varios itens do mesmo usuario podem ter a
+-- mesma data de devolucao (livros "juntos"). O admin aprova/recusa item a
+-- item; ao aprovar, o estoque do livro baixa 1 (ver php/aprovar_emprestimo.php).
 CREATE TABLE IF NOT EXISTS emprestimo (
-    id SERIAL PRIMARY KEY,
-    usuario VARCHAR(150) NOT NULL,
-    livro VARCHAR(200) NOT NULL,
-    data_emprestimo DATE NOT NULL,
-    data_devolucao DATE NOT NULL,
-    observacao TEXT NOT NULL,
-    criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    livro_id INTEGER NOT NULL REFERENCES livro(id) ON DELETE CASCADE,
+    data_emprestimo TEXT NOT NULL,
+    data_devolucao TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pendente'
+        CHECK (status IN ('pendente', 'aprovado', 'recusado', 'devolvido')),
+    observacao TEXT,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now')),
     CHECK (data_devolucao >= data_emprestimo),
-    CHECK (data_devolucao - data_emprestimo <= 7)
+    CHECK (julianday(data_devolucao) - julianday(data_emprestimo) <= 7)
 );
+
+CREATE INDEX IF NOT EXISTS idx_emprestimo_usuario ON emprestimo(usuario_id);
+CREATE INDEX IF NOT EXISTS idx_emprestimo_livro ON emprestimo(livro_id);
+CREATE INDEX IF NOT EXISTS idx_emprestimo_status ON emprestimo(status);
+CREATE INDEX IF NOT EXISTS idx_livro_titulo ON livro(titulo);
+CREATE INDEX IF NOT EXISTS idx_livro_autor ON livro(autor);
+CREATE INDEX IF NOT EXISTS idx_livro_categoria ON livro(categoria);

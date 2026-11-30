@@ -13,7 +13,14 @@ function iniciarSessaoSegura(): void {
         'secure' => !empty($_SERVER['HTTPS']),
         'path' => '/'
     ]);
-    session_start();
+    if (!@session_start()) {
+        // Se o diretorio de sessoes (session.save_path) nao for gravavel pelo
+        // usuario do PHP (www-data no Apache), a sessao nao persiste entre
+        // requisicoes: o login responde 200 mas a proxima chamada nao acha a
+        // sessao. Logamos para aparecer no error_log do Apache.
+        error_log('BIBSESS: session_start falhou. save_path=' . ini_get('session.save_path')
+            . ' user=' . (get_current_user() ?: '?'));
+    }
 }
 
 function csrfToken(): string {
@@ -36,11 +43,42 @@ function ehAdmin(): bool {
     return ($_SESSION['tipo'] ?? '') === 'admin';
 }
 
+function ehUsuario(): bool {
+    iniciarSessaoSegura();
+    return ($_SESSION['tipo'] ?? '') === 'usuario';
+}
+
+function ehLogado(): bool {
+    iniciarSessaoSegura();
+    return in_array($_SESSION['tipo'] ?? '', ['admin', 'usuario'], true);
+}
+
+function usuarioLogadoId(): int {
+    iniciarSessaoSegura();
+    return (int) ($_SESSION['usuario_id'] ?? 0);
+}
+
 function exigirAdmin(): void {
     if (!ehAdmin()) {
         http_response_code(401);
-        header('Content-Type: text/plain; charset=utf-8');
-        exit('Acesso restrito ao administrador. Faca login no painel.');
+        header('Content-Type: application/json; charset=utf-8');
+        exit(json_encode(['ok' => false, 'mensagem' => 'Acesso restrito ao administrador. Faca login.']));
+    }
+}
+
+function exigirUsuario(): void {
+    if (!ehUsuario()) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        exit(json_encode(['ok' => false, 'mensagem' => 'Faca login como usuario para acessar.']));
+    }
+}
+
+function exigirLogin(): void {
+    if (!ehLogado()) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        exit(json_encode(['ok' => false, 'mensagem' => 'Faca login para acessar.']));
     }
 }
 

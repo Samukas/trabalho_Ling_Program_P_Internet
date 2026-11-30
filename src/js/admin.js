@@ -10,33 +10,82 @@
         return document.getElementById(id);
     }
 
-    function render() {
-        var login = elemento('tpi2-login');
-        var painel = elemento('tpi2-painel');
-        if (!login || !painel) {
-            return;
-        }
-        var admin = nucleo.ehAdmin();
-        login.hidden = admin;
-        painel.hidden = !admin;
-
-        var senha = elemento('senhaAdmin');
-        if (senha) {
-            senha.value = '';
-        }
+    function celula(texto) {
+        var td = document.createElement('td');
+        td.textContent = texto == null ? '' : String(texto);
+        return td;
     }
 
+    function badgeStatus(status) {
+        var span = document.createElement('span');
+        span.className = 'tpi2-badge tpi2-badge-' + (status || 'pendente');
+        span.textContent = status || 'pendente';
+        return span;
+    }
+
+    function urlPhp(nome) {
+        return (nucleo.base ? nucleo.base + '/' : '') + 'php/' + nome;
+    }
+
+    function buscarCsrf() {
+        return fetch(urlPhp('csrf.php'), { method: 'GET', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (dados) { return dados && dados.csrf ? dados.csrf : ''; });
+    }
+
+    function postPhp(script, formData) {
+        return buscarCsrf().then(function (token) {
+            formData.set('csrf', token);
+            return fetch(urlPhp(script), {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: formData
+            }).then(function (r) {
+                return r.json().then(function (corpo) {
+                    return { status: r.status, corpo: corpo };
+                });
+            });
+        });
+    }
+
+    // Aviso de "está excluindo... tem certeza?" antes de qualquer exclusão.
+    function confirmarExclusao(descricao, aoConfirmar) {
+        nucleo.modal({
+            titulo: 'Excluir registro',
+            texto: 'Você está excluindo ' + descricao + '. Tem certeza disso? ' +
+                   'A exclusão é definitiva e não pode ser desfeita.',
+            perigo: true,
+            acoes: [
+                { texto: 'Sim, excluir', classe: 'tpi2-btn-perigo', aoClicar: aoConfirmar },
+                { texto: 'Cancelar', classe: 'tpi2-btn-neutro' }
+            ]
+        });
+    }
+
+    // Pop-up de resultado de cada ação do painel (criar, editar, excluir).
+    function popResultado(resultado, aoConcluir) {
+        var ok = resultado.status === 200 && resultado.corpo && resultado.corpo.ok;
+        var mensagem = (resultado.corpo && resultado.corpo.mensagem) || 'Ação concluída.';
+        nucleo.modal({
+            titulo: ok ? 'Ação concluída' : 'Não foi possível concluir',
+            texto: mensagem,
+            perigo: !ok,
+            acoes: [{ texto: 'OK', aoClicar: ok ? aoConcluir : null }]
+        });
+    }
+
+    function nomeRegistro(recurso, item) {
+        var texto = item.titulo || item.nome || '';
+        return texto !== '' ? '"' + texto + '" (registro #' + item.id + ')' : 'o registro #' + item.id;
+    }
+
+    // ---------- resumo ----------
+
     function carregarResumo() {
-        var grid = elemento('tpi2-resumo-grid');
-        if (!grid) {
-            return;
-        }
-        var url = (nucleo.base ? nucleo.base + '/' : '') + 'php/painel.php';
-        fetch(url, { method: 'GET', credentials: 'same-origin' })
-            .then(function (resposta) {
-                return resposta.json();
-            })
+        fetch(urlPhp('painel.php'), { method: 'GET', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
             .then(function (dados) {
+                var grid = elemento('tpi2-resumo-grid');
                 grid.textContent = '';
                 if (!dados || !dados.totais) {
                     grid.textContent = 'Resumo indisponível.';
@@ -54,113 +103,357 @@
                     caixa.appendChild(rotulo);
                     grid.appendChild(caixa);
                 });
-            })
-            .catch(function () {
-                grid.textContent = 'Não foi possível carregar o resumo agora.';
-            });
-    }
-
-    function liberar() {
-        nucleo.entrarAdmin();
-        render();
-        nucleo.atualizarSessao();
-        carregarResumo();
-        nucleo.toast('Acesso ao painel liberado.');
-    }
-
-    function falharLogin(msg, campo) {
-        nucleo.marcarErro(campo);
-        nucleo.toast(msg, 'erro');
-        var botao = elemento('btnEntrarAdmin');
-        if (botao) {
-            botao.disabled = false;
-        }
-        var senha = elemento('senhaAdmin');
-        if (senha) {
-            senha.value = '';
-            senha.focus();
-        }
-    }
-
-    function entrar(identidade, senha) {
-        var url = (nucleo.base ? nucleo.base + '/' : '') + 'php/login.php';
-        var corpo = 'usuario=' + encodeURIComponent(identidade) +
-                    '&senha=' + encodeURIComponent(senha);
-
-        fetch(url, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: corpo
-        })
-            .then(function (resposta) {
-                return resposta.json().then(function (dados) {
-                    return { status: resposta.status, dados: dados };
-                });
-            })
-            .then(function (resultado) {
-                if (resultado.status === 200 && resultado.dados.ok === true) {
-                    liberar();
-                } else {
-                    falharLogin(resultado.dados.mensagem || 'Usuário ou senha incorretos.', 'senhaAdmin');
+                var pend = elemento('tpi2-pendentes');
+                if (pend) {
+                    pend.textContent = dados.pendentes > 0
+                        ? 'Há ' + dados.pendentes + ' solicitação(ões) de empréstimo pendente(s) aguardando sua análise.'
+                        : 'Nenhuma solicitação de empréstimo pendente.';
                 }
             })
             .catch(function () {
-                falharLogin('Não foi possível validar o acesso agora. Tente novamente.', 'senhaAdmin');
+                elemento('tpi2-resumo-grid').textContent = 'Não foi possível carregar o resumo agora.';
             });
     }
 
-    function iniciarAdmin() {
-        nucleo.sair();
-        nucleo.encerrarSessaoServidor();
-        nucleo.atualizarSessao();
+    // ---------- solicitacoes pendentes ----------
 
-        var form = elemento('formLoginAdmin');
-        if (form) {
+    function carregarSolicitacoes() {
+        var corpo = elemento('corpo-solicitacoes');
+        corpo.textContent = '';
+        fetch(urlPhp('emprestimo.php') + '?status=pendente', { method: 'GET', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (dados) {
+                var vazio = elemento('sem-solicitacoes');
+                if (!dados || dados.ok !== true) {
+                    vazio.hidden = false;
+                    vazio.textContent = 'Não foi possível carregar as solicitações.';
+                    return;
+                }
+                vazio.hidden = dados.emprestimos.length > 0;
+                dados.emprestimos.forEach(function (e) {
+                    var tr = document.createElement('tr');
+                    tr.appendChild(celula(e.usuario_nome + ' (' + e.usuario_email + ')'));
+                    tr.appendChild(celula(e.livro_titulo));
+                    tr.appendChild(celula(e.data_emprestimo));
+                    tr.appendChild(celula(e.data_devolucao));
+                    var tdStatus = document.createElement('td');
+                    tdStatus.appendChild(badgeStatus(e.status));
+                    tr.appendChild(tdStatus);
+
+                    var tdAcoes = document.createElement('td');
+                    var btnAprovar = document.createElement('button');
+                    btnAprovar.type = 'button';
+                    btnAprovar.className = 'tpi2-btn-aprovar';
+                    btnAprovar.textContent = 'Aprovar';
+                    btnAprovar.addEventListener('click', function () {
+                        apreciar(e.id, 'aprovar');
+                    });
+                    var btnRecusar = document.createElement('button');
+                    btnRecusar.type = 'button';
+                    btnRecusar.className = 'tpi2-btn-perigo';
+                    btnRecusar.textContent = 'Recusar';
+                    btnRecusar.addEventListener('click', function () {
+                        apreciar(e.id, 'recusar');
+                    });
+                    tdAcoes.appendChild(btnAprovar);
+                    tdAcoes.appendChild(btnRecusar);
+                    tr.appendChild(tdAcoes);
+                    corpo.appendChild(tr);
+                });
+            })
+            .catch(function () {
+                nucleo.toast('Não foi possível carregar as solicitações.', 'erro');
+            });
+    }
+
+    function apreciar(id, acao) {
+        var dados = new FormData();
+        dados.set('id', String(id));
+        dados.set('acao', acao);
+        postPhp('aprovar_emprestimo.php', dados).then(function (resultado) {
+            if (resultado.status === 200 && resultado.corpo.ok) {
+                nucleo.toast(resultado.corpo.mensagem);
+            } else {
+                nucleo.toast(resultado.corpo.mensagem || 'Não foi possível processar.', 'erro');
+            }
+            carregarSolicitacoes();
+            carregarResumo();
+        });
+    }
+
+    // ---------- CRUD generico (usuarios, livros, autores, categorias) ----------
+
+    var RECURSOS = {
+        usuarios: {
+            chave: 'usuarios',
+            script: 'admin_usuarios.php',
+            corpo: 'corpo-usuarios',
+            form: 'form-admin-usuarios',
+            tituloForm: 'titulo-form-usuarios',
+            rotulo: 'o usuário',
+            campos: ['nome', 'email', 'cpf', 'data_nascimento', 'telefone', 'tipo_usuario', 'cep',
+                     'endereco', 'complemento', 'cidade', 'estado', 'senha', 'observacoes'],
+            colunas: function (u) {
+                return [u.nome, u.email, u.cpf, u.tipo_usuario, (u.cidade || '') + '/' + (u.estado || '')];
+            }
+        },
+        livros: {
+            chave: 'livros',
+            script: 'admin_livros.php',
+            corpo: 'corpo-livros',
+            form: 'form-admin-livros',
+            tituloForm: 'titulo-form-livros',
+            rotulo: 'o livro',
+            campos: ['titulo', 'autor', 'isbn', 'editora', 'edicao', 'ano_publicacao', 'numero_paginas',
+                     'categoria', 'idioma', 'sinopse', 'estoque', 'disponivel_emprestimo'],
+            colunas: function (l) {
+                return [l.titulo, l.autor, l.isbn, l.categoria, l.estoque];
+            }
+        },
+        autores: {
+            chave: 'autores',
+            script: 'admin_autores.php',
+            corpo: 'corpo-autores',
+            form: 'form-admin-autores',
+            tituloForm: 'titulo-form-autores',
+            rotulo: 'o autor',
+            campos: ['nome', 'nacionalidade', 'data_nascimento', 'email', 'biografia'],
+            colunas: function (a) {
+                return [a.nome, a.nacionalidade, a.email];
+            }
+        },
+        categorias: {
+            chave: 'categorias',
+            script: 'admin_categorias.php',
+            corpo: 'corpo-categorias',
+            form: 'form-admin-categorias',
+            tituloForm: 'titulo-form-categorias',
+            rotulo: 'a categoria',
+            campos: ['nome', 'descricao', 'codigo', 'status', 'localizacao'],
+            colunas: function (c) {
+                return [c.nome, c.codigo, c.status, c.localizacao];
+            }
+        }
+    };
+
+    function limparForm(recurso) {
+        var form = elemento(recurso.form);
+        form.reset();
+        form.elements.acao.value = 'criar';
+        form.elements.id.value = '';
+        var senha = form.elements.senha;
+        if (senha) {
+            senha.required = true;
+        }
+        ocultarCapaAtual(form);
+        elemento(recurso.tituloForm).textContent = 'Novo registro';
+    }
+
+    function ocultarCapaAtual(form) {
+        var caixa = elemento('campo-capa-atual');
+        if (caixa) {
+            caixa.hidden = true;
+            var remover = form.elements['remover_capa'];
+            if (remover) {
+                remover.checked = false;
+            }
+        }
+    }
+
+    function preencherForm(recurso, item) {
+        var form = elemento(recurso.form);
+        form.elements.acao.value = 'editar';
+        form.elements.id.value = item.id;
+        recurso.campos.forEach(function (campo) {
+            var el = form.elements[campo];
+            if (!el) {
+                return;
+            }
+            if (el.type === 'checkbox') {
+                el.checked = Number(item[campo]) === 1;
+            } else {
+                el.value = item[campo] == null ? '' : item[campo];
+            }
+        });
+        var senha = form.elements.senha;
+        if (senha) {
+            senha.required = false;
+            senha.value = '';
+        }
+
+        // Prévia da capa gravada (só no formulário de livros).
+        if (recurso.chave === 'livros') {
+            var arquivoCapa = form.elements['capa'];
+            if (arquivoCapa) {
+                arquivoCapa.value = '';
+            }
+            var caixa = elemento('campo-capa-atual');
+            if (caixa) {
+                var temCapa = !!(item.capa && item.capa !== '');
+                caixa.hidden = !temCapa;
+                if (temCapa) {
+                    elemento('preview-capa').src = urlPhp('capa.php?id=' + item.id);
+                }
+                var remover = form.elements['remover_capa'];
+                if (remover) {
+                    remover.checked = false;
+                }
+            }
+        }
+
+        elemento(recurso.tituloForm).textContent = 'Editando #' + item.id;
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function carregarLista(chave) {
+        var recurso = RECURSOS[chave];
+        var corpo = elemento(recurso.corpo);
+        corpo.textContent = '';
+
+        fetch(urlPhp(recurso.script), { method: 'GET', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (dados) {
+                var lista = dados && dados.ok ? (dados[chave] || []) : [];
+                lista.forEach(function (item) {
+                    var tr = document.createElement('tr');
+                    recurso.colunas(item).forEach(function (valor) {
+                        tr.appendChild(celula(valor));
+                    });
+                    var tdAcoes = document.createElement('td');
+                    var btnEditar = document.createElement('button');
+                    btnEditar.type = 'button';
+                    btnEditar.className = 'tpi2-btn-secundario';
+                    btnEditar.textContent = 'Editar';
+                    btnEditar.addEventListener('click', function () {
+                        preencherForm(recurso, item);
+                    });
+                    var btnExcluir = document.createElement('button');
+                    btnExcluir.type = 'button';
+                    btnExcluir.className = 'tpi2-btn-perigo';
+                    btnExcluir.textContent = 'Excluir';
+                    btnExcluir.addEventListener('click', function () {
+                        confirmarExclusao(recurso.rotulo + ' ' + nomeRegistro(recurso, item), function () {
+                            var dados = new FormData();
+                            dados.set('acao', 'excluir');
+                            dados.set('id', String(item.id));
+                            postPhp(recurso.script, dados).then(function (resultado) {
+                                popResultado(resultado, function () {
+                                    carregarLista(chave);
+                                    carregarResumo();
+                                });
+                            });
+                        });
+                    });
+                    tdAcoes.appendChild(btnEditar);
+                    tdAcoes.appendChild(btnExcluir);
+                    tr.appendChild(tdAcoes);
+                    corpo.appendChild(tr);
+                });
+            })
+            .catch(function () {
+                nucleo.toast('Não foi possível carregar a lista.', 'erro');
+            });
+    }
+
+    function iniciarCrud() {
+        Object.keys(RECURSOS).forEach(function (chave) {
+            var recurso = RECURSOS[chave];
+            var form = elemento(recurso.form);
+
             form.addEventListener('submit', function (evento) {
                 evento.preventDefault();
-
-                var identidade = elemento('loginAdmin').value;
-                var senha = elemento('senhaAdmin').value;
-
-                if (!identidade.trim()) {
-                    falharLogin('Informe o usuário do administrador.', 'loginAdmin');
-                    return;
-                }
-                if (!senha) {
-                    falharLogin('Informe a senha do administrador.', 'senhaAdmin');
-                    return;
-                }
-
-                var botao = elemento('btnEntrarAdmin');
-                if (botao) {
-                    botao.disabled = true;
-                }
-                nucleo.toast('Verificando credenciais...');
-                entrar(identidade, senha);
-            });
-        }
-
-        var botaoSair = elemento('btnSairAdmin');
-        if (botaoSair) {
-            botaoSair.addEventListener('click', function () {
-                nucleo.sair();
-                nucleo.encerrarSessaoServidor().then(function () {
-                    render();
-                    nucleo.atualizarSessao();
-                    nucleo.toast('Sessão encerrada.');
+                nucleo.limparMascaras(form);
+                postPhp(recurso.script, new FormData(form)).then(function (resultado) {
+                    var ok = resultado.status === 200 && resultado.corpo.ok;
+                    if (!ok) {
+                        nucleo.toast(resultado.corpo.mensagem || 'Não foi possível salvar.', 'erro');
+                        return;
+                    }
+                    popResultado(resultado, function () {
+                        limparForm(recurso);
+                        carregarLista(chave);
+                        carregarResumo();
+                    });
                 });
             });
-        }
 
-        var botaoVoltar = elemento('btnVoltarLogin');
-        if (botaoVoltar) {
-            botaoVoltar.addEventListener('click', function () {
-                nucleo.voltar();
+            var btnLimpar = form.querySelector('[data-limpar]');
+            if (btnLimpar) {
+                btnLimpar.addEventListener('click', function () {
+                    limparForm(recurso);
+                });
+            }
+
+            carregarLista(chave);
+        });
+    }
+
+    // ---------- abas ----------
+
+    function iniciarAbas() {
+        var botoes = document.querySelectorAll('#abas-gerencia button');
+        botoes.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                botoes.forEach(function (b) { b.classList.remove('ativa'); });
+                btn.classList.add('ativa');
+                ['usuarios', 'livros', 'autores', 'categorias'].forEach(function (aba) {
+                    elemento('aba-' + aba).hidden = aba !== btn.dataset.aba;
+                });
             });
-        }
+        });
+    }
 
-        render();
+    // ---------- inicio ----------
+
+    function iniciarAdmin() {
+        nucleo.sessaoServidor().then(function (sessao) {
+            var admin = !!(sessao && sessao.logado && sessao.tipo === 'admin');
+            elemento('tpi2-acesso-negado').hidden = admin;
+            elemento('tpi2-painel').hidden = !admin;
+            if (!admin) {
+                return;
+            }
+
+            carregarResumo();
+            carregarSolicitacoes();
+            iniciarCrud();
+            iniciarAbas();
+
+            var formUsuarios = elemento('form-admin-usuarios');
+            if (formUsuarios) {
+                nucleo.mascararCPF(formUsuarios.elements['cpf']);
+                nucleo.mascararTelefone(formUsuarios.elements['telefone']);
+                var nascimento = formUsuarios.elements['data_nascimento'];
+                if (nascimento) {
+                    var limite = new Date();
+                    limite.setFullYear(limite.getFullYear() - 17);
+                    nascimento.max = limite.getFullYear() + '-' +
+                        String(limite.getMonth() + 1).padStart(2, '0') + '-' +
+                        String(limite.getDate()).padStart(2, '0');
+                    nascimento.title = 'É preciso ter pelo menos 17 anos.';
+                }
+            }
+
+            var btnRecarregar = elemento('btn-recarregar-solicitacoes');
+            if (btnRecarregar) {
+                btnRecarregar.addEventListener('click', function () {
+                    carregarSolicitacoes();
+                    carregarResumo();
+                });
+            }
+
+            var btnSair = elemento('btnSairAdmin');
+            if (btnSair) {
+                btnSair.addEventListener('click', function () {
+                    nucleo.sair();
+                    nucleo.encerrarSessaoServidor().then(function () {
+                        nucleo.sessaoServidor().then(function () {
+                            location.href = (nucleo.base ? nucleo.base + '/' : '') + 'index.html';
+                        });
+                    });
+                });
+            }
+        });
     }
 
     if (document.readyState === 'loading') {

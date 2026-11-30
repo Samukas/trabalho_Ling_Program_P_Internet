@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; form-action 'self'; base-uri 'self'">
+    <meta name="description" content="Solicitação de empréstimos da Biblioteca Virtual (usuário logado)">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/estilo.css" data-tpi2="estilo">
+    <title>Empréstimos | Biblioteca Virtual</title>
+</head>
+<body>
+
+    <nav class="menu-principal" aria-label="Menu principal">
+        <a href="index.html">Início</a>
+        <a href="biblioteca.html">Biblioteca</a>
+        <a href="emprestimos.html" class="link-emprestimos">Empréstimos</a>
+        <a href="conta.html" class="link-usuario">Minha Conta</a>
+        <a href="admin.html" class="link-admin">Painel Admin</a>
+        <a href="login.html" class="link-visitante">Entrar</a>
+        <a href="www/usuario.html" class="link-visitante">Cadastrar-se</a>
+    </nav>
+
+    <h1 id="titulo-emprestimos">Empréstimos</h1>
+
+    <main class="card" id="tpi2-aviso-login" hidden>
+        <div class="tpi2-aviso">
+            <p>Para solicitar um empréstimo você precisa entrar com sua conta.</p>
+            <p><a href="login.html">Ir para o login</a> · <a href="www/usuario.html">Criar conta</a></p>
+            <p><button type="button" id="btn-aviso-login">Ver opções de acesso</button></p>
+        </div>
+    </main>
+
+    <main class="card" id="tpi2-conteudo-emprestimos" hidden>
+
+        <section class="tpi2-secao">
+            <h2>1. Escolha os livros no acervo</h2>
+            <form id="formBuscaEmprestimo" class="tpi2-busca">
+                <input type="text" id="campoBuscaEmprestimo" maxlength="260" placeholder='Buscar por "nome; autor; categoria"' aria-label="Buscar livros">
+                <button type="submit">Pesquisar</button>
+            </form>
+            <div class="tpi2-tabela-wrap">
+                <table class="tpi2-tabela">
+                    <thead>
+                        <tr><th>Título</th><th>Autor</th><th>Categoria</th><th>Estoque</th><th></th></tr>
+                    </thead>
+                    <tbody id="corpo-busca-emprestimo"></tbody>
+                </table>
+            </div>
+            <p class="tpi2-resultado-vazio" id="busca-vazia" hidden>Nenhum livro disponível para essa busca.</p>
+        </section>
+
+        <section class="tpi2-secao">
+            <h2>2. Carrinho de empréstimo</h2>
+            <p class="tpi2-dica">
+                Cada livro pode ter sua própria data de devolução (máx. 7 dias), ou
+                você junta vários livros na mesma data.
+            </p>
+            <div id="carrinho-lista"></div>
+            <p class="tpi2-carrinho-vazio" id="carrinho-vazio">O carrinho está vazio. Adicione livros acima.</p>
+            <p class="tpi2-acoes">
+                <input type="date" id="dataUnica" aria-label="Data única para todos os livros do carrinho">
+                <button type="button" id="btnDataUnica" class="tpi2-btn-secundario">Usar esta data em todos</button>
+            </p>
+            <p>
+                <label for="observacaoSolicitacao">Observação (opcional):</label>
+                <textarea id="observacaoSolicitacao" rows="2" maxlength="500"></textarea>
+            </p>
+            <p class="tpi2-acoes">
+                <button type="button" id="btnEnviarSolicitacao">Enviar solicitação ao administrador</button>
+            </p>
+        </section>
+
+        <section class="tpi2-secao">
+            <h2>3. Minhas solicitações</h2>
+            <div class="tpi2-tabela-wrap">
+                <table class="tpi2-tabela">
+                    <thead>
+                        <tr><th>Livro</th><th>Empréstimo</th><th>Devolução</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="corpo-meus-emprestimos"></tbody>
+                </table>
+            </div>
+            <p class="tpi2-resultado-vazio" id="sem-emprestimos" hidden>Você ainda não fez nenhuma solicitação.</p>
+        </section>
+
+    </main>
+
+    <script src="js/tpi2-ui.js" defer></script>
+    <script src="js/emprestimos.js" defer></script>
+
+</body>
+
+</html>

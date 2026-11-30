@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; form-action 'self'; base-uri 'self'">
-    <meta name="description" content="Painel administrativo da Biblioteca Virtual">
+    <meta name="description" content="Painel administrativo da Biblioteca Virtual (somente administrador logado)">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="css/estilo.css" data-tpi2="estilo">
     <title>Painel Administrativo | Biblioteca Virtual</title>
@@ -13,70 +13,224 @@
 
     <nav class="menu-principal" aria-label="Menu principal">
         <a href="index.html">Início</a>
-        <a href="admin.html">Painel Administrativo</a>
-        <a href="login.html">Entrar</a>
-        <a href="www/usuario.html">Usuários</a>
-        <a href="www/livro.html">Livros</a>
-        <a href="www/autor.html">Autores</a>
-        <a href="www/emprestimo.html">Empréstimos</a>
-        <a href="www/categoria.html">Categorias</a>
+        <a href="biblioteca.html">Biblioteca</a>
+        <a href="emprestimos.html" class="link-emprestimos">Empréstimos</a>
+        <a href="conta.html" class="link-usuario">Minha Conta</a>
+        <a href="admin.html" class="link-admin">Painel Admin</a>
+        <a href="login.html" class="link-visitante">Entrar</a>
+        <a href="www/usuario.html" class="link-visitante">Cadastrar-se</a>
     </nav>
 
     <h1>Painel Administrativo</h1>
 
-    <main class="card" id="tpi2-login">
-
-        <h2>Acesso do administrador</h2>
-
-        <form id="formLoginAdmin">
-
-            <p>
-                <label for="loginAdmin">Usuário:</label>
-                <input type="text" id="loginAdmin" name="usuario" autocomplete="username" placeholder="Usuário do administrador" required>
-            </p>
-
-            <p>
-                <label for="senhaAdmin">Senha:</label>
-                <input type="password" id="senhaAdmin" name="senha" autocomplete="current-password" placeholder="Senha do administrador" required>
-            </p>
-
-            <p class="tpi2-acoes">
-                <button type="submit" id="btnEntrarAdmin">Acessar Painel Administrador</button>
-                <button type="button" id="btnVoltarLogin">Voltar</button>
-            </p>
-
-        </form>
-
+    <main class="card" id="tpi2-acesso-negado" hidden>
+        <h2>Área restrita</h2>
+        <p>
+            Esta área é visível somente para o administrador. Faça login pelo
+            formulário único de acesso usando o usuário definido no
+            <code>.env</code>.
+        </p>
+        <p><a href="login.html">Ir para o login</a></p>
     </main>
 
     <main class="card" id="tpi2-painel" hidden>
 
-        <section class="tpi2-resumo" aria-live="polite">
+        <section class="tpi2-secao tpi2-resumo" aria-live="polite">
             <h2>Resumo do acervo</h2>
             <div class="tpi2-resumo-grid" id="tpi2-resumo-grid"></div>
+            <p class="tpi2-info" id="tpi2-pendentes"></p>
         </section>
 
-        <p>As ações do painel são exibidas apenas para o administrador.</p>
+        <section class="tpi2-secao">
+            <h2>Solicitações de empréstimo pendentes</h2>
+            <div class="tpi2-tabela-wrap">
+                <table class="tpi2-tabela" id="tabela-solicitacoes">
+                    <thead>
+                        <tr>
+                            <th>Usuário</th>
+                            <th>Livro</th>
+                            <th>Empréstimo</th>
+                            <th>Devolução</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpo-solicitacoes"></tbody>
+                </table>
+            </div>
+            <p class="tpi2-resultado-vazio" id="sem-solicitacoes" hidden>Não há solicitações pendentes.</p>
+            <p class="tpi2-acoes">
+                <button type="button" id="btn-recarregar-solicitacoes" class="tpi2-btn-secundario">Atualizar lista</button>
+            </p>
+        </section>
 
-        <p>
-            <a href="www/usuario.html">Cadastrar usuário</a>
-        </p>
+        <section class="tpi2-secao">
+            <h2>Gerenciar cadastros</h2>
 
-        <p>
-            <a href="www/livro.html">Cadastrar livro</a>
-        </p>
+            <div class="tpi2-abas" id="abas-gerencia">
+                <button type="button" data-aba="usuarios" class="ativa">Usuários</button>
+                <button type="button" data-aba="livros">Livros</button>
+                <button type="button" data-aba="autores">Autores</button>
+                <button type="button" data-aba="categorias">Categorias</button>
+            </div>
 
-        <p>
-            <a href="www/autor.html">Cadastrar autor</a>
-        </p>
+            <div class="tpi2-aba-conteudo" id="aba-usuarios">
+                <div class="tpi2-tabela-wrap">
+                    <table class="tpi2-tabela">
+                        <thead>
+                            <tr><th>Nome</th><th>E-mail</th><th>CPF</th><th>Tipo</th><th>Cidade/UF</th><th>Ações</th></tr>
+                        </thead>
+                        <tbody id="corpo-usuarios"></tbody>
+                    </table>
+                </div>
+                <h3 id="titulo-form-usuarios">Novo usuário</h3>
+                <form id="form-admin-usuarios" class="tpi2-form-grid">
+                    <input type="hidden" name="acao" value="criar">
+                    <input type="hidden" name="id" value="">
+                    <p><label>Nome *</label><input type="text" name="nome" maxlength="100" required></p>
+                    <p><label>E-mail *</label><input type="email" name="email" maxlength="120" required></p>
+                    <p><label>CPF *</label><input type="text" name="cpf" maxlength="14" inputmode="numeric" title="Formatado automaticamente como 000.000.000-00" required></p>
+                    <p><label>Nascimento *</label><input type="date" name="data_nascimento" required></p>
+                    <p><label>Telefone</label><input type="text" name="telefone" maxlength="16" inputmode="tel" title="Formatado automaticamente como (00) 00000-0000"></p>
+                    <p><label>Tipo *</label>
+                        <select name="tipo_usuario" required>
+                            <option value="aluno">Aluno</option>
+                            <option value="professor">Professor</option>
+                            <option value="funcionario">Funcionário</option>
+                        </select>
+                    </p>
+                    <p><label>CEP *</label><input type="text" name="cep" maxlength="8" pattern="[0-9]{8}" required></p>
+                    <p><label>Endereço *</label><input type="text" name="endereco" maxlength="150" required></p>
+                    <p><label>Complemento</label><input type="text" name="complemento" maxlength="60"></p>
+                    <p><label>Cidade *</label><input type="text" name="cidade" maxlength="80" required></p>
+                    <p><label>UF *</label><input type="text" name="estado" maxlength="2" pattern="[A-Za-z]{2}" required></p>
+                    <p><label>Senha *</label><input type="password" name="senha" minlength="8" maxlength="72"></p>
+                    <p><label>Observações</label><input type="text" name="observacoes" maxlength="500"></p>
+                    <p class="tpi2-acoes">
+                        <button type="submit">Salvar</button>
+                        <button type="button" class="tpi2-btn-secundario" data-limpar>Limpar</button>
+                    </p>
+                </form>
+            </div>
 
-        <p>
-            <a href="www/emprestimo.html">Registrar empréstimo</a>
-        </p>
+            <div class="tpi2-aba-conteudo" id="aba-livros" hidden>
+                <div class="tpi2-tabela-wrap">
+                    <table class="tpi2-tabela">
+                        <thead>
+                            <tr><th>Título</th><th>Autor</th><th>ISBN</th><th>Categoria</th><th>Estoque</th><th>Ações</th></tr>
+                        </thead>
+                        <tbody id="corpo-livros"></tbody>
+                    </table>
+                </div>
+                <h3 id="titulo-form-livros">Novo livro</h3>
+                <form id="form-admin-livros" class="tpi2-form-grid">
+                    <input type="hidden" name="acao" value="criar">
+                    <input type="hidden" name="id" value="">
+                    <p><label>Título *</label><input type="text" name="titulo" maxlength="200" required></p>
+                    <p><label>Autor *</label><input type="text" name="autor" maxlength="150" required></p>
+                    <p><label>ISBN *</label><input type="text" name="isbn" maxlength="13" pattern="([0-9]{10}|[0-9]{13})" required></p>
+                    <p><label>Editora</label><input type="text" name="editora" maxlength="100"></p>
+                    <p><label>Edição</label><input type="number" name="edicao" min="1" max="50" value="1"></p>
+                    <p><label>Ano *</label><input type="number" name="ano_publicacao" min="1000" max="2100" required></p>
+                    <p><label>Páginas *</label><input type="number" name="numero_paginas" min="1" max="20000" required></p>
+                    <p><label>Categoria *</label>
+                        <select name="categoria" required>
+                            <option value="ficcao">Ficção</option>
+                            <option value="nao-ficcao">Não-ficção</option>
+                            <option value="tecnico">Técnico / Acadêmico</option>
+                            <option value="infantil">Infantil</option>
+                            <option value="biografia">Biografia</option>
+                            <option value="poesia">Poesia</option>
+                            <option value="hq">HQ e Graphic Novel</option>
+                            <option value="autoajuda">Autoajuda</option>
+                        </select>
+                    </p>
+                    <p><label>Idioma</label>
+                        <select name="idioma">
+                            <option value="pt-BR">Português</option>
+                            <option value="en">Inglês</option>
+                            <option value="es">Espanhol</option>
+                            <option value="fr">Francês</option>
+                            <option value="de">Alemão</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </p>
+                    <p><label>Estoque *</label><input type="number" name="estoque" min="0" max="9999" value="1" required></p>
+                    <p><label>Disponível</label><input type="checkbox" name="disponivel_emprestimo" value="1" checked></p>
+                    <p><label>Sinopse</label><textarea name="sinopse" rows="3" maxlength="1000"></textarea></p>
+                    <p>
+                        <label for="capa-livro">Capa do livro (JPG, PNG, WEBP ou GIF — máx. 2 MB):</label>
+                        <input type="file" id="capa-livro" name="capa" accept="image/png,image/jpeg,image/webp,image/gif">
+                    </p>
+                    <p id="campo-capa-atual" hidden>
+                        <label>Capa atual:</label>
+                        <img id="preview-capa" class="tpi2-preview-capa" alt="Capa atual do livro">
+                        <label class="tpi2-linha-check">
+                            <input type="checkbox" name="remover_capa" value="1"> Excluir esta capa ao salvar
+                        </label>
+                    </p>
+                    <p class="tpi2-acoes">
+                        <button type="submit">Salvar</button>
+                        <button type="button" class="tpi2-btn-secundario" data-limpar>Limpar</button>
+                    </p>
+                </form>
+            </div>
 
-        <p>
-            <a href="www/categoria.html">Cadastrar categoria</a>
-        </p>
+            <div class="tpi2-aba-conteudo" id="aba-autores" hidden>
+                <div class="tpi2-tabela-wrap">
+                    <table class="tpi2-tabela">
+                        <thead>
+                            <tr><th>Nome</th><th>Nacionalidade</th><th>E-mail</th><th>Ações</th></tr>
+                        </thead>
+                        <tbody id="corpo-autores"></tbody>
+                    </table>
+                </div>
+                <h3 id="titulo-form-autores">Novo autor</h3>
+                <form id="form-admin-autores" class="tpi2-form-grid">
+                    <input type="hidden" name="acao" value="criar">
+                    <input type="hidden" name="id" value="">
+                    <p><label>Nome *</label><input type="text" name="nome" maxlength="150" required></p>
+                    <p><label>Nacionalidade *</label><input type="text" name="nacionalidade" maxlength="100" required></p>
+                    <p><label>Nascimento *</label><input type="date" name="data_nascimento" required></p>
+                    <p><label>E-mail *</label><input type="email" name="email" maxlength="120" required></p>
+                    <p><label>Biografia *</label><textarea name="biografia" rows="3" maxlength="2000" required></textarea></p>
+                    <p class="tpi2-acoes">
+                        <button type="submit">Salvar</button>
+                        <button type="button" class="tpi2-btn-secundario" data-limpar>Limpar</button>
+                    </p>
+                </form>
+            </div>
+
+            <div class="tpi2-aba-conteudo" id="aba-categorias" hidden>
+                <div class="tpi2-tabela-wrap">
+                    <table class="tpi2-tabela">
+                        <thead>
+                            <tr><th>Nome</th><th>Código</th><th>Status</th><th>Localização</th><th>Ações</th></tr>
+                        </thead>
+                        <tbody id="corpo-categorias"></tbody>
+                    </table>
+                </div>
+                <h3 id="titulo-form-categorias">Nova categoria</h3>
+                <form id="form-admin-categorias" class="tpi2-form-grid">
+                    <input type="hidden" name="acao" value="criar">
+                    <input type="hidden" name="id" value="">
+                    <p><label>Nome *</label><input type="text" name="nome" maxlength="100" required></p>
+                    <p><label>Código *</label><input type="text" name="codigo" minlength="2" maxlength="50" required></p>
+                    <p><label>Status *</label>
+                        <select name="status" required>
+                            <option value="ativa">Ativa</option>
+                            <option value="inativa">Inativa</option>
+                        </select>
+                    </p>
+                    <p><label>Localização *</label><input type="text" name="localizacao" maxlength="150" required></p>
+                    <p><label>Descrição *</label><textarea name="descricao" rows="3" maxlength="500" required></textarea></p>
+                    <p class="tpi2-acoes">
+                        <button type="submit">Salvar</button>
+                        <button type="button" class="tpi2-btn-secundario" data-limpar>Limpar</button>
+                    </p>
+                </form>
+            </div>
+        </section>
 
         <p class="tpi2-acoes">
             <button type="button" id="btnSairAdmin">Encerrar sessão</button>

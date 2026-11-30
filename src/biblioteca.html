@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; form-action 'self'; base-uri 'self'">
+    <meta name="description" content="Acervo da Biblioteca Virtual: capas, busca por nome, autor e categoria">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/estilo.css" data-tpi2="estilo">
+    <title>Biblioteca | Acervo</title>
+</head>
+<body>
+
+    <nav class="menu-principal" aria-label="Menu principal">
+        <a href="index.html">Início</a>
+        <a href="biblioteca.html">Biblioteca</a>
+        <a href="emprestimos.html" class="link-emprestimos">Empréstimos</a>
+        <a href="conta.html" class="link-usuario">Minha Conta</a>
+        <a href="admin.html" class="link-admin">Painel Admin</a>
+        <a href="login.html" class="link-visitante">Entrar</a>
+        <a href="www/usuario.html" class="link-visitante">Cadastrar-se</a>
+    </nav>
+
+    <h1>Acervo da Biblioteca</h1>
+
+    <main class="card">
+
+        <form id="formBusca" class="tpi2-busca">
+            <input type="text" id="campoBusca" maxlength="260" class="tpi2-busca-campo"
+                   placeholder="Buscar por nome, autor ou categoria"
+                   aria-label="Buscar por nome, autor ou categoria">
+            <button type="submit">Pesquisar</button>
+        </form>
+
+        <p class="tpi2-dica">
+            Combine termos com <strong>;</strong> — ex.:
+            <code>memorias póstumas; machado; ficcao</code>. Até 260 caracteres.
+        </p>
+
+        <p class="tpi2-info" id="resultado-info"></p>
+
+        <div class="tpi2-grade-livros" id="grade-livros"></div>
+
+        <nav class="tpi2-paginacao" id="paginacao" aria-label="Páginas do acervo"></nav>
+
+        <p class="tpi2-resultado-vazio" id="resultado-vazio" hidden>Nenhum livro encontrado para essa busca.</p>
+
+        <p class="link-usuario">
+            Quer pedir um desses livros? <a href="emprestimos.html">Abra a aba de empréstimos</a>.
+        </p>
+
+    </main>
+
+    <script src="js/tpi2-ui.js" defer></script>
+    <script src="js/biblioteca.js" defer></script>
+
+</body>
+
+</html>

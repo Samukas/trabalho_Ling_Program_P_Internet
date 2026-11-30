@@ -68,7 +68,7 @@ try {
 
     echo 'Categoria cadastrada com sucesso!';
 } catch (PDOException $e) {
-    if ($e->getCode() === '23505') {
+    if (in_array($e->getCode(), ['23505', '23000'], true)) { // 23505=PostgreSQL, 23000=SQLite
         http_response_code(409);
         exit('Ja existe uma categoria cadastrada com este codigo.');
     }

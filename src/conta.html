@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; form-action 'self'; base-uri 'self'">
+    <meta name="description" content="Minha conta na Biblioteca Virtual (dados, LGPD e exclusão de conta)">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/estilo.css" data-tpi2="estilo">
+    <title>Minha Conta | Biblioteca Virtual</title>
+</head>
+<body>
+
+    <nav class="menu-principal" aria-label="Menu principal">
+        <a href="index.html">Início</a>
+        <a href="biblioteca.html">Biblioteca</a>
+        <a href="emprestimos.html" class="link-emprestimos">Empréstimos</a>
+        <a href="conta.html" class="link-usuario">Minha Conta</a>
+        <a href="admin.html" class="link-admin">Painel Admin</a>
+        <a href="login.html" class="link-visitante">Entrar</a>
+        <a href="www/usuario.html" class="link-visitante">Cadastrar-se</a>
+    </nav>
+
+    <h1>Minha Conta</h1>
+
+    <main class="card" id="tpi2-aviso-login-conta" hidden>
+        <div class="tpi2-aviso">
+            <p>Entre com sua conta para ver seus dados.</p>
+            <p><a href="login.html">Ir para o login</a></p>
+        </div>
+    </main>
+
+    <main class="card" id="tpi2-conteudo-conta" hidden>
+
+        <section class="tpi2-secao">
+            <h2>Meus dados cadastrais</h2>
+            <div class="tpi2-tabela-wrap">
+                <table class="tpi2-tabela">
+                    <tbody id="corpo-meus-dados"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="tpi2-secao">
+            <h2>Meus dados — LGPD e Marco Civil da Internet</h2>
+            <p>
+                <strong>Portabilidade (LGPD, art. 18, VI; Marco Civil, art. 7, VII):</strong>
+                baixe uma cópia em JSON de todos os seus dados pessoais e do seu
+                histórico de empréstimos.
+            </p>
+            <p class="tpi2-acoes">
+                <a href="php/exportar_dados.php"><button type="button">Baixar cópia dos meus dados (JSON)</button></a>
+            </p>
+        </section>
+
+        <section class="tpi2-secao">
+            <h2>Excluir minha conta</h2>
+            <p>
+                <strong>Direito à eliminação (LGPD, art. 18, VI):</strong> a
+                exclusão é <strong>definitiva</strong> — remove seus dados
+                cadastrais e seu histórico de empréstimos. Confirme com sua senha.
+            </p>
+            <form id="formExcluirConta">
+                <p>
+                    <label for="senhaExclusao">Sua senha:</label>
+                    <input type="password" id="senhaExclusao" name="senha" autocomplete="current-password" required>
+                </p>
+                <p class="tpi2-acoes">
+                    <button type="submit" class="tpi2-btn-perigo">Excluir minha conta definitivamente</button>
+                </p>
+            </form>
+        </section>
+
+    </main>
+
+    <script src="js/tpi2-ui.js" defer></script>
+    <script src="js/conta.js" defer></script>
+
+</body>
+
+</html>

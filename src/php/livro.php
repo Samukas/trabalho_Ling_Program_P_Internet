@@ -3,7 +3,7 @@
 require_once __DIR__ . '/seguranca.php';
 enviarCabecalhosSeguranca();
 
-require_once __DIR__ . '/conexao.php';
+require_once __DIR__ . '/auth.php';
 
 header('Content-Type: text/plain; charset=utf-8');
 
@@ -11,6 +11,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit('Método não permitido.');
 }
+
+// Cadastro de livro e restrito ao administrador (o usuario comum pesquisa e
+// pede emprestimo; quem cadastra/edita/exclui livro e o admin no painel).
+exigirAdmin();
+
+if (!validarCsrf($_POST['csrf'] ?? null)) {
+    http_response_code(403);
+    exit('Token de seguranca invalido. Recarregue a pagina e tente de novo.');
+}
+
+require_once __DIR__ . '/conexao.php';
 
 $titulo = trim($_POST['titulo'] ?? '');
 $autor = trim($_POST['autor'] ?? '');
@@ -117,12 +128,12 @@ try {
         ':idioma' => $idioma,
         ':sinopse' => $sinopse !== '' ? $sinopse : null,
         ':estoque' => (int) $estoque,
-        ':disponivel_emprestimo' => $disponivel ? '1' : '0'
+        ':disponivel_emprestimo' => $disponivel ? 1 : 0
     ]);
 
     echo 'Livro cadastrado com sucesso!';
 } catch (PDOException $e) {
-    if ($e->getCode() === '23505') {
+    if (in_array($e->getCode(), ['23505', '23000'], true)) { // 23505=PostgreSQL, 23000=SQLite
         http_response_code(409);
         exit('Já existe um livro cadastrado com este ISBN.');
     }

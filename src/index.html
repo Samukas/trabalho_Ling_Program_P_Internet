@@ -13,37 +13,41 @@
 
     <nav class="menu-principal" aria-label="Menu principal">
         <a href="index.html">Início</a>
-        <a href="admin.html">Painel Administrativo</a>
-        <a href="login.html">Entrar</a>
-        <a href="www/usuario.html">Usuários</a>
-        <a href="www/livro.html">Livros</a>
-        <a href="www/autor.html">Autores</a>
-        <a href="www/emprestimo.html">Empréstimos</a>
-        <a href="www/categoria.html">Categorias</a>
+        <a href="biblioteca.html">Biblioteca</a>
+        <a href="emprestimos.html" class="link-emprestimos">Empréstimos</a>
+        <a href="conta.html" class="link-usuario">Minha Conta</a>
+        <a href="admin.html" class="link-admin">Painel Admin</a>
+        <a href="login.html" class="link-visitante">Entrar</a>
+        <a href="www/usuario.html" class="link-visitante">Cadastrar-se</a>
     </nav>
 
-    <h1>Biblioteca Virtual</h1>
+    <section class="hero">
 
-    <main class="card">
+        <p class="hero-selo">Acervo aberto · Empréstimo com aprovação</p>
 
-        <p>
-            Sistema de gerenciamento de uma biblioteca: usuários, livros,
-            autores, categorias e empréstimos.
+        <h1>Biblioteca Virtual</h1>
+
+        <p class="hero-sub">
+            Consulte o acervo, escolha seus livros e peça o empréstimo:
+            o administrador aprova o pedido e a devolução fica em até 7 dias.
         </p>
 
-        <p>
-            <a href="www/usuario.html">Cadastrar um usuário</a>
+        <div class="hero-acoes">
+            <a class="botao botao-primario" href="biblioteca.html">Ver o acervo</a>
+            <a class="botao botao-secundario" href="emprestimos.html">Faça um empréstimo de um livro!</a>
+        </div>
+
+        <p class="hero-dica link-visitante">
+            Para pedir empréstimos, <a href="login.html">entre</a> ou
+            <a href="www/usuario.html">crie sua conta</a> — consultar os livros é livre.
         </p>
 
-        <p>
-            <a href="www/livro.html">Cadastrar um livro</a>
+        <p class="hero-dica link-admin">
+            Gerencie usuários, livros e solicitações no
+            <a href="admin.html">painel administrativo</a>.
         </p>
 
-        <p>
-            <a href="admin.html">Abrir o painel administrativo</a>
-        </p>
-
-    </main>
+    </section>
 
     <script src="js/tpi2-ui.js" defer></script>
 
