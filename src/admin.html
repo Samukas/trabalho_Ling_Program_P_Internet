@@ -127,24 +127,12 @@
                     <input type="hidden" name="acao" value="criar">
                     <input type="hidden" name="id" value="">
                     <p><label>Título *</label><input type="text" name="titulo" maxlength="200" required></p>
-                    <p><label>Autor *</label><input type="text" name="autor" maxlength="150" required></p>
                     <p><label>ISBN *</label><input type="text" name="isbn" maxlength="13" pattern="([0-9]{10}|[0-9]{13})" required></p>
                     <p><label>Editora</label><input type="text" name="editora" maxlength="100"></p>
                     <p><label>Edição</label><input type="number" name="edicao" min="1" max="50" value="1"></p>
                     <p><label>Ano *</label><input type="number" name="ano_publicacao" min="1000" max="2100" required></p>
                     <p><label>Páginas *</label><input type="number" name="numero_paginas" min="1" max="20000" required></p>
-                    <p><label>Categoria *</label>
-                        <select name="categoria" required>
-                            <option value="ficcao">Ficção</option>
-                            <option value="nao-ficcao">Não-ficção</option>
-                            <option value="tecnico">Técnico / Acadêmico</option>
-                            <option value="infantil">Infantil</option>
-                            <option value="biografia">Biografia</option>
-                            <option value="poesia">Poesia</option>
-                            <option value="hq">HQ e Graphic Novel</option>
-                            <option value="autoajuda">Autoajuda</option>
-                        </select>
-                    </p>
+                    <p class="tpi2-info" id="aviso-vinculo-livros">O autor e a categoria deste livro são vinculados depois, nas abas Autores e Categorias, selecionando o livro.</p>
                     <p><label>Idioma</label>
                         <select name="idioma">
                             <option value="pt-BR">Português</option>
@@ -180,7 +168,7 @@
                 <div class="tpi2-tabela-wrap">
                     <table class="tpi2-tabela">
                         <thead>
-                            <tr><th>Nome</th><th>Nacionalidade</th><th>E-mail</th><th>Ações</th></tr>
+                            <tr><th>Nome</th><th>Nacionalidade</th><th>E-mail</th><th>Livro(s)</th><th>Ações</th></tr>
                         </thead>
                         <tbody id="corpo-autores"></tbody>
                     </table>
@@ -194,6 +182,11 @@
                     <p><label>Nascimento *</label><input type="date" name="data_nascimento" required></p>
                     <p><label>E-mail *</label><input type="email" name="email" maxlength="120" required></p>
                     <p><label>Biografia *</label><textarea name="biografia" rows="3" maxlength="2000" required></textarea></p>
+                    <p><label>Livro a vincular (opcional)</label>
+                        <select name="livro_id" id="select-livro-autores">
+                            <option value="">— Nenhum vínculo —</option>
+                        </select>
+                    </p>
                     <p class="tpi2-acoes">
                         <button type="submit">Salvar</button>
                         <button type="button" class="tpi2-btn-secundario" data-limpar>Limpar</button>
@@ -205,7 +198,7 @@
                 <div class="tpi2-tabela-wrap">
                     <table class="tpi2-tabela">
                         <thead>
-                            <tr><th>Nome</th><th>Código</th><th>Status</th><th>Localização</th><th>Ações</th></tr>
+                            <tr><th>Nome</th><th>Código</th><th>Status</th><th>Localização</th><th>Livro(s)</th><th>Ações</th></tr>
                         </thead>
                         <tbody id="corpo-categorias"></tbody>
                     </table>
@@ -224,6 +217,11 @@
                     </p>
                     <p><label>Localização *</label><input type="text" name="localizacao" maxlength="150" required></p>
                     <p><label>Descrição *</label><textarea name="descricao" rows="3" maxlength="500" required></textarea></p>
+                    <p><label>Livro a vincular (opcional)</label>
+                        <select name="livro_id" id="select-livro-categorias">
+                            <option value="">— Nenhum vínculo —</option>
+                        </select>
+                    </p>
                     <p class="tpi2-acoes">
                         <button type="submit">Salvar</button>
                         <button type="button" class="tpi2-btn-secundario" data-limpar>Limpar</button>

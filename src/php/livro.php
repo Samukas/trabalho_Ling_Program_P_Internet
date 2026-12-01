@@ -14,6 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 // Cadastro de livro e restrito ao administrador (o usuario comum pesquisa e
 // pede emprestimo; quem cadastra/edita/exclui livro e o admin no painel).
+// Formulario legado (www/livro.html): autor e categoria sao OPCIONAIS aqui
+// tambem — o vinculo oficial do livro com autor/categoria e feito no painel,
+// pelas abas Autores e Categorias (admin_autores.php / admin_categorias.php).
 exigirAdmin();
 
 if (!validarCsrf($_POST['csrf'] ?? null)) {
@@ -38,11 +41,9 @@ $disponivel = isset($_POST['disponivel_emprestimo']);
 
 if (
     $titulo === '' ||
-    $autor === '' ||
     $isbn === '' ||
     $ano === '' ||
     $numeroPaginas === '' ||
-    $categoria === '' ||
     $idioma === ''
 ) {
     http_response_code(400);
@@ -93,7 +94,7 @@ if (!ctype_digit($estoque) || (int) $estoque < 0 || (int) $estoque > 9999) {
 }
 
 $categoriasPermitidas = ['ficcao', 'nao-ficcao', 'tecnico', 'infantil', 'biografia', 'poesia', 'hq', 'autoajuda'];
-if (!in_array($categoria, $categoriasPermitidas, true)) {
+if ($categoria !== '' && !in_array($categoria, $categoriasPermitidas, true)) {
     http_response_code(400);
     exit('Selecione uma categoria válida.');
 }
@@ -118,13 +119,13 @@ try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
         ':titulo' => $titulo,
-        ':autor' => $autor,
+        ':autor' => $autor !== '' ? $autor : null,
         ':isbn' => $isbn,
         ':editora' => $editora !== '' ? $editora : null,
         ':edicao' => (int) $edicao,
         ':ano_publicacao' => $anoInt,
         ':numero_paginas' => (int) $numeroPaginas,
-        ':categoria' => $categoria,
+        ':categoria' => $categoria !== '' ? $categoria : null,
         ':idioma' => $idioma,
         ':sinopse' => $sinopse !== '' ? $sinopse : null,
         ':estoque' => (int) $estoque,

@@ -43,16 +43,21 @@ CREATE TABLE IF NOT EXISTS usuario (
     criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- autor e categoria sao opcionais no cadastro do livro: o livro nasce sem
+-- vinculo e o admin preenche esses campos pelas abas Autores e Categorias do
+-- painel (selecionando o livro existente), ver php/admin_autores.php e
+-- php/admin_categorias.php. A pesquisa (php/biblioteca.php) continua casando
+-- por esses textos quando estiverem preenchidos.
 CREATE TABLE IF NOT EXISTS livro (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     titulo TEXT NOT NULL,
-    autor TEXT NOT NULL,
+    autor TEXT,
     isbn TEXT NOT NULL UNIQUE,
     editora TEXT,
     edicao INTEGER NOT NULL DEFAULT 1 CHECK (edicao >= 1),
     ano_publicacao INTEGER NOT NULL CHECK (ano_publicacao >= 1000),
     numero_paginas INTEGER NOT NULL CHECK (numero_paginas >= 1),
-    categoria TEXT NOT NULL,
+    categoria TEXT,
     idioma TEXT NOT NULL DEFAULT 'pt-BR',
     sinopse TEXT,
     estoque INTEGER NOT NULL DEFAULT 1 CHECK (estoque >= 0),

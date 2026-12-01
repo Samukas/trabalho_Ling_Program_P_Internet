@@ -14,13 +14,35 @@ function responder(bool $ok, string $mensagem, int $codigo = 200, array $extra =
 }
 
 // CRUD de categorias so para o administrador (GET lista; POST cria/edita/exclui).
+// A aba Categorias e tambem onde o livro recebe categoria: o formulario aceita
+// um livro_id opcional e o vinculo e gravado em livro.categoria (codigo da
+// categoria).
 
 exigirAdmin();
 
+// Grava o vinculo categoria -> livro: livro.categoria passa a guardar o codigo
+// desta categoria. Devolve o titulo do livro vinculado, ou false se o id nao
+// existe.
+function vincularLivroCategoria(PDO $pdo, int $idLivro, string $codigo): bool|string {
+    $stmt = $pdo->prepare('SELECT titulo FROM livro WHERE id = :id');
+    $stmt->execute([':id' => $idLivro]);
+    if ($stmt->fetchColumn() === false) {
+        return false;
+    }
+    $stmt = $pdo->prepare('UPDATE livro SET categoria = :codigo WHERE id = :id');
+    $stmt->execute([':codigo' => $codigo, ':id' => $idLivro]);
+    $titulo = $pdo->prepare('SELECT titulo FROM livro WHERE id = :id');
+    $titulo->execute([':id' => $idLivro]);
+    return (string) $titulo->fetchColumn();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     require_once __DIR__ . '/conexao.php';
-    $stmt = $pdo->query('SELECT id, nome, descricao, codigo, status, localizacao, criado_em
-                          FROM categoria ORDER BY nome COLLATE NOCASE');
+    // "livros" = titulos dos livros que usam o codigo desta categoria.
+    $stmt = $pdo->query("SELECT c.id, c.nome, c.descricao, c.codigo, c.status, c.localizacao, c.criado_em,
+                                (SELECT GROUP_CONCAT(l.titulo, ' | ') FROM livro l WHERE l.categoria = c.codigo) AS livros
+                           FROM categoria c
+                          ORDER BY c.nome COLLATE NOCASE");
     responder(true, 'Lista carregada.', 200, ['categorias' => $stmt->fetchAll()]);
 }
 
@@ -72,32 +94,92 @@ if ($status !== 'ativa' && $status !== 'inativa') {
     responder(false, 'Selecione um status valido.', 400);
 }
 
+// Livro a vincular (opcional): em criar, o livro selecionado passa a usar esta
+// categoria; em editar, o livro e re-vinculado e a troca de codigo propaga
+// para os livros que usavam o codigo antigo. 0/ausente = sem novo vinculo.
+$livroId = (int) ($_POST['livro_id'] ?? 0);
+if ($livroId < 0) {
+    responder(false, 'Livro para vinculo invalido.', 400);
+}
+
 try {
     if ($acao === 'editar') {
         $id = (int) ($_POST['id'] ?? 0);
         if ($id <= 0) {
             responder(false, 'Informe o id da categoria.', 400);
         }
+        $stmt = $pdo->prepare('SELECT codigo FROM categoria WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        $codigoAntigo = $stmt->fetchColumn();
+        if ($codigoAntigo === false) {
+            responder(false, 'Categoria nao encontrada.', 404);
+        }
+        $codigoAntigo = (string) $codigoAntigo;
+
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare(
+                'UPDATE categoria SET nome = :nome, descricao = :descricao, codigo = :codigo,
+                                      status = :status, localizacao = :localizacao WHERE id = :id'
+            );
+            $stmt->execute([
+                ':nome' => $nome, ':descricao' => $descricao, ':codigo' => $codigo,
+                ':status' => $status, ':localizacao' => $localizacao, ':id' => $id
+            ]);
+            // Troca de codigo propaga para os livros que usavam o antigo.
+            if ($codigo !== $codigoAntigo) {
+                $stmt = $pdo->prepare('UPDATE livro SET categoria = :novo WHERE categoria = :antigo');
+                $stmt->execute([':novo' => $codigo, ':antigo' => $codigoAntigo]);
+            }
+            $tituloVinculado = '';
+            if ($livroId > 0) {
+                $tituloVinculado = vincularLivroCategoria($pdo, $livroId, $codigo);
+                if ($tituloVinculado === false) {
+                    $pdo->rollBack();
+                    responder(false, 'O livro selecionado para vinculo nao foi encontrado.', 400);
+                }
+            }
+            $pdo->commit();
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+        responder(true, $tituloVinculado !== ''
+            ? 'Categoria atualizada e vinculada ao livro "' . $tituloVinculado . '".'
+            : 'Categoria atualizada.');
+    }
+
+    // criar (padrao)
+    $pdo->beginTransaction();
+    try {
         $stmt = $pdo->prepare(
-            'UPDATE categoria SET nome = :nome, descricao = :descricao, codigo = :codigo,
-                                  status = :status, localizacao = :localizacao WHERE id = :id'
+            'INSERT INTO categoria (nome, descricao, codigo, status, localizacao)
+             VALUES (:nome, :descricao, :codigo, :status, :localizacao)'
         );
         $stmt->execute([
             ':nome' => $nome, ':descricao' => $descricao, ':codigo' => $codigo,
-            ':status' => $status, ':localizacao' => $localizacao, ':id' => $id
+            ':status' => $status, ':localizacao' => $localizacao
         ]);
-        responder(true, 'Categoria atualizada.');
+        $tituloVinculado = '';
+        if ($livroId > 0) {
+            $tituloVinculado = vincularLivroCategoria($pdo, $livroId, $codigo);
+            if ($tituloVinculado === false) {
+                $pdo->rollBack();
+                responder(false, 'O livro selecionado para vinculo nao foi encontrado.', 400);
+            }
+        }
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
     }
-
-    $stmt = $pdo->prepare(
-        'INSERT INTO categoria (nome, descricao, codigo, status, localizacao)
-         VALUES (:nome, :descricao, :codigo, :status, :localizacao)'
-    );
-    $stmt->execute([
-        ':nome' => $nome, ':descricao' => $descricao, ':codigo' => $codigo,
-        ':status' => $status, ':localizacao' => $localizacao
-    ]);
-    responder(true, 'Categoria cadastrada com sucesso!');
+    responder(true, $tituloVinculado !== ''
+        ? 'Categoria cadastrada e vinculada ao livro "' . $tituloVinculado . '"!'
+        : 'Categoria cadastrada com sucesso!');
 } catch (PDOException $e) {
     if ($e->getCode() === '23000') {
         responder(false, 'Ja existe uma categoria com este codigo.', 409);

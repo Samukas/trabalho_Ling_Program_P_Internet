@@ -93,7 +93,7 @@
         var info = document.createElement('dl');
         info.className = 'tpi2-detalhe-info';
         [
-            ['Autor', livro.autor],
+            ['Autor', livro.autor || 'Não informado'],
             ['Categoria', nomeCategoria(livro.categoria)],
             ['Ano de publicação', livro.ano_publicacao],
             ['Estoque', estoqueTexto]

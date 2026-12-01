@@ -16,6 +16,11 @@ function responder(bool $ok, string $mensagem, int $codigo = 200, array $extra =
 // CRUD de livros so para o administrador (GET lista; POST cria/edita/exclui).
 // O POST aceita tambem o upload da capa (imagem em data/capas/, servida por
 // php/capa.php).
+// O livro nasce SEM autor e SEM categoria: esses vinculos nao sao mais campos
+// deste formulario — o admin liga o livro nas abas Autores e Categorias
+// (php/admin_autores.php e php/admin_categorias.php), selecionando o livro.
+// Por isso o editar NAO sobrescreve livro.autor/livro.categoria: quem muda
+// esses campos sao as outras abas, nunca o formulario de livro.
 
 exigirAdmin();
 
@@ -117,20 +122,23 @@ if ($acao === 'excluir') {
 }
 
 $titulo = trim((string) ($_POST['titulo'] ?? ''));
-$autor = trim((string) ($_POST['autor'] ?? ''));
+// autor/categoria nao vêm do formulario do painel; mantidos por compatibilidade
+// com clientes antigos (vazios => nulo). O vinculo oficial e feito pelas abas
+// Autores e Categorias, via livro_id.
+$autor = array_key_exists('autor', $_POST) ? trim((string) $_POST['autor']) : '';
+$categoria = array_key_exists('categoria', $_POST) ? trim((string) $_POST['categoria']) : '';
 $isbn = trim((string) ($_POST['isbn'] ?? ''));
 $editora = trim((string) ($_POST['editora'] ?? ''));
 $edicao = (int) ($_POST['edicao'] ?? 1);
 $ano = (int) ($_POST['ano_publicacao'] ?? 0);
 $paginas = (int) ($_POST['numero_paginas'] ?? 0);
-$categoria = trim((string) ($_POST['categoria'] ?? ''));
 $idioma = trim((string) ($_POST['idioma'] ?? 'pt-BR'));
 $sinopse = trim((string) ($_POST['sinopse'] ?? ''));
 $estoque = (int) ($_POST['estoque'] ?? 1);
 $disponivel = isset($_POST['disponivel_emprestimo']) ? 1 : 0;
 
-if ($titulo === '' || $autor === '' || $isbn === '' || $ano <= 0 || $paginas <= 0 || $categoria === '') {
-    responder(false, 'Preencha titulo, autor, ISBN, ano, paginas e categoria.', 400);
+if ($titulo === '' || $isbn === '' || $ano <= 0 || $paginas <= 0) {
+    responder(false, 'Preencha titulo, ISBN, ano e paginas.', 400);
 }
 if (mb_strlen($titulo) > 200 || mb_strlen($autor) > 150 || mb_strlen($editora) > 100 || mb_strlen($sinopse) > 1000) {
     responder(false, 'Um dos campos excede o tamanho maximo.', 400);
@@ -175,17 +183,19 @@ try {
             $capaNova = $enviada;
         }
 
+        // autor/categoria ficam de fora: o editar do livro nunca mexe no
+        // vinculo (quem define e as abas Autores e Categorias).
         $stmt = $pdo->prepare(
-            'UPDATE livro SET titulo = :titulo, autor = :autor, isbn = :isbn, editora = :editora,
+            'UPDATE livro SET titulo = :titulo, isbn = :isbn, editora = :editora,
                               edicao = :edicao, ano_publicacao = :ano, numero_paginas = :paginas,
-                              categoria = :categoria, idioma = :idioma, sinopse = :sinopse,
+                              idioma = :idioma, sinopse = :sinopse,
                               estoque = :estoque, disponivel_emprestimo = :disp, capa = :capa
                             WHERE id = :id'
         );
         $stmt->execute([
-            ':titulo' => $titulo, ':autor' => $autor, ':isbn' => $isbn,
+            ':titulo' => $titulo, ':isbn' => $isbn,
             ':editora' => $editora !== '' ? $editora : null, ':edicao' => $edicao,
-            ':ano' => $ano, ':paginas' => $paginas, ':categoria' => $categoria,
+            ':ano' => $ano, ':paginas' => $paginas,
             ':idioma' => $idioma, ':sinopse' => $sinopse !== '' ? $sinopse : null,
             ':estoque' => $estoque, ':disp' => $disponivel, ':capa' => $capaNova, ':id' => $id
         ]);
@@ -201,9 +211,12 @@ try {
                  :idioma, :sinopse, :estoque, :disp, :capa)'
     );
     $stmt->execute([
-        ':titulo' => $titulo, ':autor' => $autor, ':isbn' => $isbn,
+        ':titulo' => $titulo,
+        ':autor' => $autor !== '' ? $autor : null,
+        ':isbn' => $isbn,
         ':editora' => $editora !== '' ? $editora : null, ':edicao' => $edicao,
-        ':ano' => $ano, ':paginas' => $paginas, ':categoria' => $categoria,
+        ':ano' => $ano, ':paginas' => $paginas,
+        ':categoria' => $categoria !== '' ? $categoria : null,
         ':idioma' => $idioma, ':sinopse' => $sinopse !== '' ? $sinopse : null,
         ':estoque' => $estoque, ':disp' => $disponivel, ':capa' => $capaGravada !== '' ? $capaGravada : null
     ]);

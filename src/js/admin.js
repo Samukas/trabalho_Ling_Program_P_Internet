@@ -204,10 +204,12 @@
             form: 'form-admin-livros',
             tituloForm: 'titulo-form-livros',
             rotulo: 'o livro',
-            campos: ['titulo', 'autor', 'isbn', 'editora', 'edicao', 'ano_publicacao', 'numero_paginas',
-                     'categoria', 'idioma', 'sinopse', 'estoque', 'disponivel_emprestimo'],
+            // autor e categoria nao fazem parte do formulario do livro: o
+            // vinculo e feito nas abas Autores e Categorias (via livro_id).
+            campos: ['titulo', 'isbn', 'editora', 'edicao', 'ano_publicacao', 'numero_paginas',
+                     'idioma', 'sinopse', 'estoque', 'disponivel_emprestimo'],
             colunas: function (l) {
-                return [l.titulo, l.autor, l.isbn, l.categoria, l.estoque];
+                return [l.titulo, l.autor || '—', l.isbn, l.categoria || '—', l.estoque];
             }
         },
         autores: {
@@ -217,9 +219,9 @@
             form: 'form-admin-autores',
             tituloForm: 'titulo-form-autores',
             rotulo: 'o autor',
-            campos: ['nome', 'nacionalidade', 'data_nascimento', 'email', 'biografia'],
+            campos: ['nome', 'nacionalidade', 'data_nascimento', 'email', 'biografia', 'livro_id'],
             colunas: function (a) {
-                return [a.nome, a.nacionalidade, a.email];
+                return [a.nome, a.nacionalidade, a.email, a.livros || '—'];
             }
         },
         categorias: {
@@ -229,9 +231,9 @@
             form: 'form-admin-categorias',
             tituloForm: 'titulo-form-categorias',
             rotulo: 'a categoria',
-            campos: ['nome', 'descricao', 'codigo', 'status', 'localizacao'],
+            campos: ['nome', 'descricao', 'codigo', 'status', 'localizacao', 'livro_id'],
             colunas: function (c) {
-                return [c.nome, c.codigo, c.status, c.localizacao];
+                return [c.nome, c.codigo, c.status, c.localizacao, c.livros || '—'];
             }
         }
     };
@@ -279,6 +281,17 @@
         if (senha) {
             senha.required = false;
             senha.value = '';
+        }
+
+        // Pre-seleciona o livro ja vinculado (abas Autores e Categorias).
+        if (recurso.chave === 'autores' || recurso.chave === 'categorias') {
+            var selectLivro = form.elements['livro_id'];
+            if (selectLivro) {
+                selectLivro.value = idLivroVinculado(recurso, item);
+                if (selectLivro.selectedIndex === -1) {
+                    selectLivro.selectedIndex = 0;
+                }
+            }
         }
 
         // Prévia da capa gravada (só no formulário de livros).
@@ -355,6 +368,59 @@
             });
     }
 
+    // ---------- vinculo livro <-> autores/categorias ----------
+
+    // Copia local da lista de livros (do admin_livros.php): alimenta os
+    // selects "Livro a vincular" das abas Autores e Categorias e permite
+    // pre-selecionar o livro ja vinculado ao editar.
+    var livrosCache = [];
+
+    function popularSelectLivros(livros) {
+        ['select-livro-autores', 'select-livro-categorias'].forEach(function (id) {
+            var sel = elemento(id);
+            if (!sel) {
+                return;
+            }
+            var valorAtual = sel.value;
+            sel.options.length = 1; // mantem so a opcao "— Nenhum vínculo —"
+            livros.forEach(function (l) {
+                var opt = document.createElement('option');
+                opt.value = String(l.id);
+                opt.textContent = l.titulo + ' (' + l.isbn + ')';
+                sel.appendChild(opt);
+            });
+            sel.value = valorAtual;
+            if (sel.selectedIndex === -1) {
+                sel.selectedIndex = 0;
+            }
+        });
+    }
+
+    function carregarLivrosParaVinculo() {
+        return fetch(urlPhp('admin_livros.php'), { method: 'GET', credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (dados) {
+                livrosCache = dados && dados.ok ? (dados.livros || []) : [];
+                popularSelectLivros(livrosCache);
+                return livrosCache;
+            })
+            .catch(function () {
+                return livrosCache;
+            });
+    }
+
+    // Livro atualmente vinculado (para pre-selecionar no editar): autor casa
+    // pelo nome (livro.autor = autor.nome) e categoria pelo codigo
+    // (livro.categoria = categoria.codigo).
+    function idLivroVinculado(recurso, item) {
+        var propriedade = recurso.chave === 'autores' ? 'autor' : 'categoria';
+        var valor = recurso.chave === 'autores' ? item.nome : item.codigo;
+        var vinculado = livrosCache.filter(function (l) {
+            return (l[propriedade] || '') === (valor || '');
+        })[0];
+        return vinculado ? String(vinculado.id) : '';
+    }
+
     function iniciarCrud() {
         Object.keys(RECURSOS).forEach(function (chave) {
             var recurso = RECURSOS[chave];
@@ -373,6 +439,12 @@
                         limparForm(recurso);
                         carregarLista(chave);
                         carregarResumo();
+                        // Atualiza selects e cache de vinculo: criar/editar
+                        // livro muda as opcoes; criar/editar autor/categoria
+                        // muda o vinculo gravado no livro.
+                        if (chave !== 'usuarios') {
+                            carregarLivrosParaVinculo();
+                        }
                     });
                 });
             });
@@ -416,6 +488,7 @@
 
             carregarResumo();
             carregarSolicitacoes();
+            carregarLivrosParaVinculo();
             iniciarCrud();
             iniciarAbas();
 
