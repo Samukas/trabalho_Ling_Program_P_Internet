@@ -2,6 +2,7 @@
 data/*.db*
 data/sessoes/
 data/capas/
+data/testes/
 desktop.ini
 *.docx
 *.json
