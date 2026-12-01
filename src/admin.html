@@ -75,6 +75,7 @@
             </div>
 
             <div class="tpi2-aba-conteudo" id="aba-usuarios">
+                <p class="tpi2-lista-titulo">Usuários cadastrados</p>
                 <div class="tpi2-tabela-wrap">
                     <table class="tpi2-tabela">
                         <thead>
@@ -84,7 +85,7 @@
                     </table>
                 </div>
                 <h3 id="titulo-form-usuarios">Novo usuário</h3>
-                <form id="form-admin-usuarios" class="tpi2-form-grid">
+                <form id="form-admin-usuarios" class="tpi2-form-grid tpi2-form-painel">
                     <input type="hidden" name="acao" value="criar">
                     <input type="hidden" name="id" value="">
                     <p><label>Nome *</label><input type="text" name="nome" maxlength="100" required></p>
@@ -114,6 +115,7 @@
             </div>
 
             <div class="tpi2-aba-conteudo" id="aba-livros" hidden>
+                <p class="tpi2-lista-titulo">Livros cadastrados</p>
                 <div class="tpi2-tabela-wrap">
                     <table class="tpi2-tabela">
                         <thead>
@@ -123,7 +125,8 @@
                     </table>
                 </div>
                 <h3 id="titulo-form-livros">Novo livro</h3>
-                <form id="form-admin-livros" class="tpi2-form-grid">
+                <p class="tpi2-info tpi2-info-form" id="aviso-vinculo-livros">O autor e a categoria deste livro são vinculados depois, nas abas Autores e Categorias, selecionando o livro.</p>
+                <form id="form-admin-livros" class="tpi2-form-grid tpi2-form-painel">
                     <input type="hidden" name="acao" value="criar">
                     <input type="hidden" name="id" value="">
                     <p><label>Título *</label><input type="text" name="titulo" maxlength="200" required></p>
@@ -132,7 +135,6 @@
                     <p><label>Edição</label><input type="number" name="edicao" min="1" max="50" value="1"></p>
                     <p><label>Ano *</label><input type="number" name="ano_publicacao" min="1000" max="2100" required></p>
                     <p><label>Páginas *</label><input type="number" name="numero_paginas" min="1" max="20000" required></p>
-                    <p class="tpi2-info" id="aviso-vinculo-livros">O autor e a categoria deste livro são vinculados depois, nas abas Autores e Categorias, selecionando o livro.</p>
                     <p><label>Idioma</label>
                         <select name="idioma">
                             <option value="pt-BR">Português</option>
@@ -144,14 +146,20 @@
                         </select>
                     </p>
                     <p><label>Estoque *</label><input type="number" name="estoque" min="0" max="9999" value="1" required></p>
-                    <p><label>Disponível</label><input type="checkbox" name="disponivel_emprestimo" value="1" checked></p>
-                    <p><label>Sinopse</label><textarea name="sinopse" rows="3" maxlength="1000"></textarea></p>
-                    <p>
-                        <label for="capa-livro">Capa do livro (JPG, PNG, WEBP ou GIF — máx. 2 MB):</label>
+                    <p class="tpi2-campo-check">
+                        <label class="tpi2-linha-check">
+                            <input type="checkbox" name="disponivel_emprestimo" value="1" checked>
+                            Disponível para empréstimo
+                        </label>
+                    </p>
+                    <p class="tpi2-campo-largo"><label>Sinopse</label><textarea name="sinopse" rows="4" maxlength="1000" placeholder="Resumo do livro (opcional)"></textarea></p>
+                    <p class="tpi2-campo-largo">
+                        <label for="capa-livro">Capa do livro</label>
+                        <span class="tpi2-dica">JPG, PNG, WEBP ou GIF — máximo de 2 MB.</span>
                         <input type="file" id="capa-livro" name="capa" accept="image/png,image/jpeg,image/webp,image/gif">
                     </p>
-                    <p id="campo-capa-atual" hidden>
-                        <label>Capa atual:</label>
+                    <p class="tpi2-campo-largo" id="campo-capa-atual" hidden>
+                        <label>Capa atual</label>
                         <img id="preview-capa" class="tpi2-preview-capa" alt="Capa atual do livro">
                         <label class="tpi2-linha-check">
                             <input type="checkbox" name="remover_capa" value="1"> Excluir esta capa ao salvar
@@ -165,6 +173,7 @@
             </div>
 
             <div class="tpi2-aba-conteudo" id="aba-autores" hidden>
+                <p class="tpi2-lista-titulo">Autores cadastrados</p>
                 <div class="tpi2-tabela-wrap">
                     <table class="tpi2-tabela">
                         <thead>
@@ -174,14 +183,14 @@
                     </table>
                 </div>
                 <h3 id="titulo-form-autores">Novo autor</h3>
-                <form id="form-admin-autores" class="tpi2-form-grid">
+                <form id="form-admin-autores" class="tpi2-form-grid tpi2-form-painel">
                     <input type="hidden" name="acao" value="criar">
                     <input type="hidden" name="id" value="">
                     <p><label>Nome *</label><input type="text" name="nome" maxlength="150" required></p>
                     <p><label>Nacionalidade *</label><input type="text" name="nacionalidade" maxlength="100" required></p>
                     <p><label>Nascimento *</label><input type="date" name="data_nascimento" required></p>
                     <p><label>E-mail *</label><input type="email" name="email" maxlength="120" required></p>
-                    <p><label>Biografia *</label><textarea name="biografia" rows="3" maxlength="2000" required></textarea></p>
+                    <p class="tpi2-campo-largo"><label>Biografia *</label><textarea name="biografia" rows="3" maxlength="2000" required></textarea></p>
                     <p><label>Livro a vincular (opcional)</label>
                         <select name="livro_id" id="select-livro-autores">
                             <option value="">— Nenhum vínculo —</option>
@@ -195,6 +204,7 @@
             </div>
 
             <div class="tpi2-aba-conteudo" id="aba-categorias" hidden>
+                <p class="tpi2-lista-titulo">Categorias cadastradas</p>
                 <div class="tpi2-tabela-wrap">
                     <table class="tpi2-tabela">
                         <thead>
@@ -204,7 +214,7 @@
                     </table>
                 </div>
                 <h3 id="titulo-form-categorias">Nova categoria</h3>
-                <form id="form-admin-categorias" class="tpi2-form-grid">
+                <form id="form-admin-categorias" class="tpi2-form-grid tpi2-form-painel">
                     <input type="hidden" name="acao" value="criar">
                     <input type="hidden" name="id" value="">
                     <p><label>Nome *</label><input type="text" name="nome" maxlength="100" required></p>
@@ -216,7 +226,7 @@
                         </select>
                     </p>
                     <p><label>Localização *</label><input type="text" name="localizacao" maxlength="150" required></p>
-                    <p><label>Descrição *</label><textarea name="descricao" rows="3" maxlength="500" required></textarea></p>
+                    <p class="tpi2-campo-largo"><label>Descrição *</label><textarea name="descricao" rows="3" maxlength="500" required></textarea></p>
                     <p><label>Livro a vincular (opcional)</label>
                         <select name="livro_id" id="select-livro-categorias">
                             <option value="">— Nenhum vínculo —</option>
@@ -230,9 +240,9 @@
             </div>
         </section>
 
-        <p class="tpi2-acoes">
-            <button type="button" id="btnSairAdmin">Encerrar sessão</button>
-        </p>
+        <footer class="tpi2-painel-rodape">
+            <button type="button" id="btnSairAdmin" class="tpi2-btn-secundario">Encerrar sessão</button>
+        </footer>
 
     </main>
 

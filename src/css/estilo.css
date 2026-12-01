@@ -727,6 +727,105 @@ table.tpi2-tabela td button {
     margin-bottom: 0.3rem;
 }
 
+/* --- Rotulo acima da lista: da contexto ao que a tabela mostra --- */
+.tpi2-lista-titulo {
+    margin: 0 0 0.4rem;
+    font-size: 0.82rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dourado-escuro);
+}
+
+/* --- Formulario do admin dentro de um painel proprio: separa a tabela do
+   form de cadastro/edicao para os dois nao parecerem um bloco so --- */
+.tpi2-form-grid.tpi2-form-painel {
+    background-color: #FFFFFF;
+    border: 1px solid rgba(90, 24, 39, 0.15);
+    border-top: 3px solid var(--dourado);
+    border-radius: var(--raio);
+    padding: 1rem 1.1rem 1.1rem;
+    margin-top: 0.8rem;
+    box-shadow: 0 4px 14px rgba(44, 53, 57, 0.08);
+}
+
+/* Campos de texto longo e a barra de botoes ocupam a linha inteira da grade,
+   em vez de ficarem espremidos em uma coluna de 200px. */
+.tpi2-form-grid .tpi2-campo-largo,
+.tpi2-form-grid .tpi2-acoes {
+    grid-column: 1 / -1;
+}
+
+/* Aviso contextual fica fora da grade (acima do form), senao ele desalinha
+   a linha de campos em que a grade o encaixa. */
+.tpi2-info.tpi2-info-form {
+    margin: 0 0 0.6rem;
+}
+
+.tpi2-form-grid .tpi2-dica {
+    display: block;
+    margin: -0.1rem 0 0.4rem;
+}
+
+/* Checkbox alinhado na mesma linha dos rotulos dos campos vizinhos. */
+.tpi2-form-grid .tpi2-campo-check .tpi2-linha-check {
+    font-weight: bold;
+    font-size: 0.98rem;
+    color: var(--chumbo);
+    margin-bottom: 0;
+}
+
+.tpi2-linha-check input[type="checkbox"] {
+    margin-right: 0;
+}
+
+.tpi2-form-grid .tpi2-acoes {
+    margin-top: 0.4rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid rgba(90, 24, 39, 0.15);
+}
+
+/* Seletor de arquivo com a mesma linguagem visual dos demais campos. */
+.tpi2-form-grid input[type="file"] {
+    padding: 0.45rem 0.6rem;
+    border: 1.5px dashed var(--chumbo-claro);
+    border-radius: 6px;
+    background-color: var(--areia);
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--chumbo-claro);
+}
+
+.tpi2-form-grid input[type="file"]:focus {
+    border-color: var(--vinho);
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.45);
+}
+
+/* Rodape do painel: logout destacado do formulario, para nao parecer um
+   botao a mais do "Salvar/Limpar". */
+.tpi2-painel-rodape {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.6rem;
+    padding-top: 1rem;
+    border-top: 1px dashed rgba(90, 24, 39, 0.35);
+}
+
+.tpi2-painel-rodape button {
+    margin-top: 0;
+}
+
+/* Botoes de acao da tabela lado a lado (Editar/Excluir, Aprovar/Recusar):
+   sem nowrap a coluna "Acoes" nao ganha largura e os botoes voltam a
+   empilhar, um por linha. */
+table.tpi2-tabela td .tpi2-acoes {
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
 button.tpi2-btn-secundario {
     background-color: transparent;
     color: var(--vinho);

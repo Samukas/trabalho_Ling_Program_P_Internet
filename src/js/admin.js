@@ -23,6 +23,17 @@
         return span;
     }
 
+    // Botoes da coluna "Acoes" lado a lado: sem esse agrupamento cada botao
+    // vira um item de linha propria e a coluna fica empilhada.
+    function caixaAcoes() {
+        var caixa = document.createElement('div');
+        caixa.className = 'tpi2-acoes';
+        for (var i = 0; i < arguments.length; i++) {
+            caixa.appendChild(arguments[i]);
+        }
+        return caixa;
+    }
+
     function urlPhp(nome) {
         return (nucleo.base ? nucleo.base + '/' : '') + 'php/' + nome;
     }
@@ -155,8 +166,7 @@
                     btnRecusar.addEventListener('click', function () {
                         apreciar(e.id, 'recusar');
                     });
-                    tdAcoes.appendChild(btnAprovar);
-                    tdAcoes.appendChild(btnRecusar);
+                    tdAcoes.appendChild(caixaAcoes(btnAprovar, btnRecusar));
                     tr.appendChild(tdAcoes);
                     corpo.appendChild(tr);
                 });
@@ -191,6 +201,7 @@
             form: 'form-admin-usuarios',
             tituloForm: 'titulo-form-usuarios',
             rotulo: 'o usuário',
+            tituloNovo: 'Novo usuário',
             campos: ['nome', 'email', 'cpf', 'data_nascimento', 'telefone', 'tipo_usuario', 'cep',
                      'endereco', 'complemento', 'cidade', 'estado', 'senha', 'observacoes'],
             colunas: function (u) {
@@ -204,6 +215,7 @@
             form: 'form-admin-livros',
             tituloForm: 'titulo-form-livros',
             rotulo: 'o livro',
+            tituloNovo: 'Novo livro',
             // autor e categoria nao fazem parte do formulario do livro: o
             // vinculo e feito nas abas Autores e Categorias (via livro_id).
             campos: ['titulo', 'isbn', 'editora', 'edicao', 'ano_publicacao', 'numero_paginas',
@@ -219,6 +231,7 @@
             form: 'form-admin-autores',
             tituloForm: 'titulo-form-autores',
             rotulo: 'o autor',
+            tituloNovo: 'Novo autor',
             campos: ['nome', 'nacionalidade', 'data_nascimento', 'email', 'biografia', 'livro_id'],
             colunas: function (a) {
                 return [a.nome, a.nacionalidade, a.email, a.livros || '—'];
@@ -231,6 +244,7 @@
             form: 'form-admin-categorias',
             tituloForm: 'titulo-form-categorias',
             rotulo: 'a categoria',
+            tituloNovo: 'Nova categoria',
             campos: ['nome', 'descricao', 'codigo', 'status', 'localizacao', 'livro_id'],
             colunas: function (c) {
                 return [c.nome, c.codigo, c.status, c.localizacao, c.livros || '—'];
@@ -248,7 +262,7 @@
             senha.required = true;
         }
         ocultarCapaAtual(form);
-        elemento(recurso.tituloForm).textContent = 'Novo registro';
+        elemento(recurso.tituloForm).textContent = recurso.tituloNovo || 'Novo registro';
     }
 
     function ocultarCapaAtual(form) {
@@ -314,7 +328,7 @@
             }
         }
 
-        elemento(recurso.tituloForm).textContent = 'Editando #' + item.id;
+        elemento(recurso.tituloForm).textContent = 'Editando ' + nomeRegistro(recurso, item);
         form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -357,8 +371,7 @@
                             });
                         });
                     });
-                    tdAcoes.appendChild(btnEditar);
-                    tdAcoes.appendChild(btnExcluir);
+                    tdAcoes.appendChild(caixaAcoes(btnEditar, btnExcluir));
                     tr.appendChild(tdAcoes);
                     corpo.appendChild(tr);
                 });
